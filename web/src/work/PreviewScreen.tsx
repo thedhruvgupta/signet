@@ -270,15 +270,15 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
       </section>
       <section className="preview-section" aria-labelledby={`${id}-invites`}>
         <h3 id={`${id}-invites`}>Listening links</h3>
-        <p className="quiet" id={`${id}-rules`}>Each listen opens a session of up to 2 hours, with one active browser per link. Recipients can still record playback.</p>
-        <p className="quiet">{remote ? "Links use your configured HTTPS address. Keep HTTPS forwarding running so your recipients can listen."
-          : "Links work only on this computer. To share them remotely, configure a public HTTPS address and forwarding."}</p>
+        <p className="quiet" id={`${id}-rules`}>One session gives a listener up to two hours with the album. Anyone with the link can use it. One browser can listen at a time, and listeners can record playback.</p>
+        <p className="quiet">{remote ? "Your links use the HTTPS address you configured. Test a link from another network before sending it."
+          : "Your links work on this computer. Set up a public HTTPS listener before sending a link to someone else."}</p>
         {album.tracks.length === 0 ? <p className="quiet">Upload a track to create a link.</p>
           : <form className="preview-section" onSubmit={issueInvite} aria-describedby={`${id}-rules`}>
               <fieldset className="preview-fields" disabled={busy || tracksPending || !!trackEdit}>
-                <div className="field"><Label htmlFor={`${id}-recipient`}>Recipient</Label>
+                <div className="field"><Label htmlFor={`${id}-recipient`}>Recipient name for your records</Label>
                   <Input id={`${id}-recipient`} name="recipient" required maxLength={120} autoComplete="off" /></div>
-                <div className="field"><Label htmlFor={`${id}-limit`}>Listen limit</Label>
+                <div className="field"><Label htmlFor={`${id}-limit`}>Listening sessions</Label>
                   <Input id={`${id}-limit`} name="limit" type="number" required defaultValue="3" min={1} max={100} /></div>
                 <div className="field"><Label htmlFor={`${id}-expiry`}>Expires after (days)</Label>
                   <Input id={`${id}-expiry`} name="expiry" type="number" required defaultValue="7" min={1} max={30} /></div>
@@ -302,7 +302,7 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
             <div>
               <strong>{invite.recipient}</strong>
               <p className="quiet">{invite.revoked ? "Revoked" : invite.expiresAt <= Date.now() ? "Expired"
-                : <>{invite.remaining} of {invite.limit} listens left. Expires <time dateTime={new Date(invite.expiresAt).toISOString()}>{inviteDate(invite.expiresAt)}</time>.</>}</p>
+                : <>{invite.remaining} of {invite.limit} sessions left. Expires <time dateTime={new Date(invite.expiresAt).toISOString()}>{inviteDate(invite.expiresAt)}</time>.</>}</p>
             </div>
             {!invite.revoked && invite.expiresAt > Date.now() && <Button size="sm" variant="ghost" isDisabled={busy}
               aria-label={`Revoke link for ${invite.recipient}`} onPress={() => revoke(invite.id)}>Revoke</Button>}

@@ -19,6 +19,8 @@ Run Signet on a computer you control. The workspace serves the web app and its A
    SIGNET_SERVE_WEB=1 SIGNET_COMPUTE=fog npm start
    ```
 
+   Add `SIGNET_PREVIEW_PORT=8790` to either command to enable the album listener. [Album preview setup](album-previews.md)
+
 3. Open the address printed by Signet, which defaults to `http://[::1]:8787/`. Set `SIGNET_HOST=127.0.0.1` to use IPv4, or set `SIGNET_PORT` to use another free port. Leave the terminal running while you work.
 
 ## Who can see the inputs

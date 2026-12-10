@@ -132,7 +132,7 @@ export function RecordingScreen({ job }: { job: Job }) {
                 }} />
               <p className="text-sm" id="recording-source-help">{sourceLink.trim() && !link
                 ? "Enter a public link that starts with https://."
-                : "Add the page where you found the clip before comparing. The report records the link you supply."}</p>
+                : "Save the page where you found the clip in your report. Choose the audio file separately above."}</p>
             </div>
             {source && <>
               <div className="flex flex-wrap gap-2">
@@ -144,7 +144,7 @@ export function RecordingScreen({ job }: { job: Job }) {
                 <Button className="case-export" variant="secondary" size="sm" type="button"
                   onPress={() => void copyLink(source.url)}>Copy link</Button>
               </div>
-              {provider && <p className="text-sm">Lookup requests the public title and creator from {provider.platform}.</p>}
+              {provider && <p className="text-sm">You can look up the public title and creator on {provider.platform}.</p>}
               <div className="field text-sm [overflow-wrap:anywhere]" role="status">
                 {metadata.load.status === "loading" && <p>Looking up public details…</p>}
                 {metadata.load.status === "error" && <p className="field-error">{metadata.load.message}</p>}

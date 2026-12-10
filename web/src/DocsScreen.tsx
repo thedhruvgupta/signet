@@ -152,15 +152,15 @@ export function DocsScreen() {
         <ol>
           <li>
             <h2>Open a check</h2>
-            <p>Try <Link href="#/jobs/takedown/sample">the sample upload check</Link> or pick a question from <Link href="#/">All checks</Link>.</p>
+            <p>Pick a question from <Link href="#/">All checks</Link>. Choose <strong>Your data</strong> when you have files or figures to enter.</p>
           </li>
           <li>
-            <h2>Run the sample</h2>
-            <p>Leave the example filled in and press the button below it. On the upload check, press <strong>Check upload</strong>.</p>
+            <h2>See an example first</h2>
+            <p><strong>Try a sample</strong> fills in the form. In <Link href="#/jobs/takedown/sample">the recording example</Link>, press <strong>Check upload</strong> to see a match.</p>
           </li>
           <li>
-            <h2>Try a change</h2>
-            <p>Read the <strong>Answer</strong> panel. On the upload check, turn off <strong>The clip is sped up</strong> and run it again. Look for the same mix.</p>
+            <h2>Read the answer</h2>
+            <p>Run your check and read <strong>Answer</strong>. A recording match tells you where to listen in your reference. Use <strong>Download result</strong> to save reports from the checks you run with your own data.</p>
           </li>
         </ol>
       </Card>
@@ -169,20 +169,20 @@ export function DocsScreen() {
         <Card className="desk-card docs-note">
           <h2>Send an album preview</h2>
           <p>Install a current FFmpeg build. When you start the local workspace, set <code>SIGNET_PREVIEW_PORT=8790</code>. Upload your tracks and use <strong>Edit track list</strong> to set the titles and order. Signet gives listeners MP3 previews with source tags removed.</p>
-          <p>Set 1 to 100 listens and an expiration of 1 to 30 days. Each listen lasts up to two hours in one browser. Copy the link when you create it. Use <strong>Revoke</strong> to close it. Listeners can record playback.</p>
-          <p>To share remotely, set <code>SIGNET_PREVIEW_ORIGIN</code> to your HTTPS address and forward it only to the listener port.</p>
+          <p>Choose a session limit and an expiration date. One session covers the whole album for up to two hours. Copy the link when you create it. Anyone with the link can use it, so share it with the intended listener.</p>
+          <p>Test the link on this computer. To send it to someone elsewhere, set <code>SIGNET_PREVIEW_ORIGIN</code> to your public HTTPS address and forward it to port <code>8790</code>. Keep the artist workspace local.</p>
           <Link href="#/previews">Open Album previews</Link>
         </Card>
         <Card className="desk-card docs-note">
           <h2>Compare an upload with your recording</h2>
           <p>Choose your mix and a clean local excerpt you have permission to use. Use the same playback speed and trim intros or commentary when possible.</p>
-          <p>Under <strong>Source link (optional)</strong>, look up a supported YouTube or SoundCloud page’s public title and creator, or enter details for another HTTPS page. <strong>Download result</strong> saves the source details with the comparison.</p>
+          <p>Use <strong>Source link (optional)</strong> to look up the public title and creator of a YouTube or SoundCloud page, or enter details for another HTTPS page. Select the local audio files in the form. <strong>Download result</strong> puts the link and your comparison in one report.</p>
           <p>A match gives you a point in the reference to inspect. Verify the rights and who posted the clip before filing a claim through the platform.</p>
           <Link href="#/jobs/takedown">Compare audio files</Link>
         </Card>
         <Card className="desk-card docs-note">
           <h2>Reconcile a royalty statement</h2>
-          <p>Enter the amount reported on the statement. Add the play count and agreed rate for each line, or import a CSV with `streams` and `rate` columns.</p>
+          <p>Enter the amount reported on the statement. Add the play count and agreed rate for each line, or import a CSV with <code>streams</code> and <code>rate</code> columns.</p>
           <p>If the calculated amount is higher, look for missing usage, rate changes, or adjustments before disputing the statement. You can download the answer and its Fog receipt without including the raw inputs.</p>
           <Link href="#/jobs/royalty-audit">Check your statement</Link>
         </Card>
@@ -192,10 +192,9 @@ export function DocsScreen() {
           <Link className="button button--primary run-button" href="#/marks">Open Copy marks</Link>
         </Card>
         <Card className="desk-card docs-note">
-          <h2>Where your inputs go</h2>
-          <p>Use Your data on a machine you trust. The local Signet service can read the inputs it receives, including both prices in the offer check. Other people need separate authorization arrangements before they can use that service.</p>
-          <p>In the recording check, the browser reads the audio files locally and sends only derived audio fingerprints to the local service.</p>
-          <p>In Fog mode, Signet sends encrypted numbers, called ciphertext, to Fog for part of the calculation and verifies the answer on your machine. Look for a Fog job ID in the result to confirm Fog ran that part of the check.</p>
+          <h2>Local checks and Fog</h2>
+          <p>Signet runs checks on your computer by default. Use a machine you trust. The local service can read the figures you enter, including both prices in the offer check.</p>
+          <p>In the recording check, your browser reads the audio files and sends a numeric summary to the local service. When you start Signet in Fog mode, it sends encrypted numbers to Fog for part of the math. A Fog job ID in <strong>Answer</strong> confirms that step ran.</p>
         </Card>
       </div>
 

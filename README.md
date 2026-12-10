@@ -6,11 +6,19 @@ Send an album to a reviewer, check whether an upload matches your recording, or 
 
 ![Signet’s Rights desk with search, category filters, and available checks](docs/screenshots/rights-desk.png)
 
+## Use your own data
+
+In a check, choose **Your data** to enter your files or numbers. Choose **Try a sample** for an example you can change.
+
+Paste a YouTube or SoundCloud link to look up the public title and creator. Choose the audio files you want to compare. To send an album link outside your computer, set up a public HTTPS address for the listener. [Listener setup](docs/album-previews.md#share-with-someone-off-your-computer)
+
+Platform account sync, automatic monitoring, rights claim submission, and a pilot with a venue or label are still open.
+
 ## Send an album preview
 
-An editor needs to hear your new album before release. Open **Album previews**, create the album, and upload the tracks in order. Give the editor a link with three listening sessions that expires in seven days. You can revoke the link from the album page.
+An editor needs to hear your new album before release. Create the album in **Album previews**, upload the files, then choose **Edit track list** to set the titles and order. Give the editor three sessions and seven days to use them. One session covers the whole album for up to two hours. You can revoke the link from the album page.
 
-Listeners hear 128 kbps MP3 previews with the original file tags removed. They can still record playback. Test a link on your own computer first. To send one outside your machine, set up an HTTPS address that forwards only to the listener service. [Set up album previews](docs/album-previews.md)
+Anyone with the link can use a session. Listeners hear 128 kbps MP3 previews with the original file tags removed, and they can record playback. [Set up album previews](docs/album-previews.md)
 
 ## Match a recording
 
@@ -118,19 +126,17 @@ npm --prefix web run build
 SIGNET_SERVE_WEB=1 SIGNET_PREVIEW_PORT=8790 npm start
 ```
 
-Open `http://[::1]:8787/` in your browser. Choose **Your data** for a blank form or **Try a sample** to see what a result looks like before entering your own data. [Local setup guide](docs/local-workspace.md)
+Open `http://[::1]:8787/` in your browser. Keep that terminal running while you work. [Local setup guide](docs/local-workspace.md)
 
 ## Run a check on Fog
 
-You can run checks on your computer as soon as the app is up. If you enable Niobium Fog, Signet can send part of the math to a remote computer while keeping the numbers it sends encrypted. That matters when a calculation uses rates or other figures your team keeps confidential.
-
-Build the native helpers and sign in to Niobium to use Fog. [Fog setup guide](fog/README.md)
+The command above runs checks on your computer. To have Fog handle part of a check, build the native helpers, sign in to Fog, and restart Signet with this command. [Fog setup guide](fog/README.md)
 
 ```sh
-SIGNET_SERVE_WEB=1 SIGNET_COMPUTE=fog npm start
+SIGNET_SERVE_WEB=1 SIGNET_PREVIEW_PORT=8790 SIGNET_COMPUTE=fog npm start
 ```
 
-Your computer encrypts the numbers it sends to Fog. It keeps the key, decrypts Fog’s reply, and checks the answer against a local calculation. You can find the Fog job ID and elapsed time in the answer panel.
+Run a check and look for a Fog job ID in **Answer**. Your computer encrypts the numbers it sends, decrypts Fog’s reply, and compares it with a local calculation. The listener service on port `8790` handles album playback.
 
 The local Signet service can read your inputs and decrypted results. Run it on a machine you trust. [Threat model](docs/threat-model.md)
 
