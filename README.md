@@ -2,9 +2,101 @@
   <img src="docs/brand/signet-banner.png" alt="Signet. Recording and royalty checks." width="100%">
 </h1>
 
-Signet runs music rights checks on your computer. Choose a master and a clip to see whether they match and where the clip starts. Compare a royalty payment with your own play counts and rates to check for a shortfall.
+Someone posts a clip that sounds like your song. A distributor pays you less than you expected. Signet helps you check both, using the recordings and numbers you give it. The app runs on your computer.
 
 ![Signet’s Rights desk with search, category filters, and available checks](docs/screenshots/rights-desk.png)
+
+## Match a recording
+
+Open **Is this upload mine?** and choose **Your data**. Pick your original recording and a clean excerpt of the clip you found. WAV and MP3 both work. Your browser turns each file into a fingerprint, a short description of what it sounds like. If the fingerprints match, Signet tells you where the clip starts in the original so you know where to listen.
+
+We cut a nine-second MP3 from a cello performance and ran it through Signet. Signet found the clip 17.184 seconds into the recording. [Source recording](https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg)
+
+![Signet’s recording comparison screen with evidence from matching audio frames](docs/screenshots/recording-match.png)
+
+## Work out a payout
+
+Say you and your producer agreed to split the money from a release 75/25. Open **What is everyone owed?** and enter the number of sales or plays. Add each person’s share and rate by hand, or save your spreadsheet as a CSV file with these columns.
+
+```csv
+id,percent,rate
+artist-01,75,0.008
+producer-02,25,0.008
+```
+
+At 1,000 sales and $0.008 per sale, the artist gets $6 and the producer gets $2. Use **Download result** to save the breakdown as a JSON data file.
+
+![Signet’s royalty calculation with supplied payee data and payout results](docs/screenshots/royalties.png)
+
+If the payment looks low, open **Did they underpay us?** Enter what the distributor reported paying, your play counts, and the agreed rates. If the statement says $6 and the plays add up to $8, Signet shows a $2 shortfall. Check for fees or adjustments on the statement before asking the distributor to review it.
+
+## What else can I check?
+
+Open a group to find the question you’ll see in Signet and what you’ll need to answer it.
+
+<details>
+<summary>Recordings, licensing, and merch</summary>
+
+| In Signet | When you’d use it |
+| --- | --- |
+| Which song fits this spot? | An ad needs an upbeat song. Compare the brief with descriptions of tracks you already have, and flag songs tagged with a brand the advertiser rules out. |
+| Is my sample in this beat? | You hear a familiar bass line in a new beat. If you have measurements for the beat and the bass line, check whether the bass pattern appears in the beat before asking about permission. |
+| How close are these two songs? | Two songs sound alike. Compare measurements you’ve collected from both and get a score out of 100. Use it to decide whether to ask someone to listen more closely. |
+| Is my music in their model? | An AI company gives you a list of recordings it trained on. Compare its list with your recording IDs to see which ones appear in both. |
+| Is this shirt a bootleg? | You spot a suspicious merch listing. Compare prepared image fingerprints for the listing and your official artwork to see if the similarities warrant a closer look. |
+| Can they use this? | Someone wants to put your recording in a video. Check whether the license reference on the request matches yours, then read the signed terms to confirm the use is covered. |
+
+</details>
+
+<details>
+<summary>Splits, deals, and missing payments</summary>
+
+| In Signet | When you’d use it |
+| --- | --- |
+| Do the splits add up? | Before co-writers sign their split sheet, enter the shares each person agreed to. Signet checks whether they add up to 100%. |
+| Can we make this deal? | Enter the label’s maximum offer and the artist’s minimum on a computer both sides trust. Get a yes or no on whether the numbers overlap. |
+| What money has no name on it? | A royalty collection organization shares a list of payments it couldn’t assign. Compare the work IDs with your list and see how much matches your songs. |
+| What will the bank offer? | Enter the monthly play counts for your catalog to see a rough loan estimate under Signet’s built-in rates. A lender sets the actual terms. |
+| Which works are registered twice? | If two royalty collection organizations send you lists of registered works, find the IDs on both lists so you know which records to review. |
+
+</details>
+
+<details>
+<summary>Studio work, credits, and release decisions</summary>
+
+| In Signet | When you’d use it |
+| --- | --- |
+| Which master should we use? | You’ve measured the low, middle, and high tones in a mix and have a few settings you could try. Signet uses those numbers to suggest which setting to listen to first. |
+| What can leave the vault? | You’re sorting unreleased recordings. Enter the titles, tags, and approvals you’ve collected to see which ones meet the release rule you’re checking. |
+| Is this vocal a clone? | A vocal credited to your artist sounds suspicious. Compare prepared voice profiles to see if the match is close enough to follow up. |
+| Are these streams real? | A song’s plays spike overnight. Enter the listener count, play count, and timing to see whether the pattern trips Signet’s rule for suspicious activity. |
+| Is this player on the record? | A musician asks if their parts made the final cut. Signet checks whether all the parts they supply fingerprints for appear in the final recording’s part list. |
+| Who is the hidden writer? | This sample shows a writer’s name hidden in an ordinary check and revealed when you turn on a mock dispute. |
+| Do we keep this demo? | You’ve scored submissions and want to decide which ones get another listen. Enter a score and your cutoff to get a keep or pass decision. |
+
+</details>
+
+<details>
+<summary>Shows and broadcasts</summary>
+
+| In Signet | When you’d use it |
+| --- | --- |
+| What did we play? | The band changed the set that night. Compare the planned song list with the song IDs logged from the show to see which planned songs were played. |
+| What actually aired? | A track was licensed for a TV episode and may have been cut. Compare the licensed track IDs with the broadcaster’s list to see which licensed tracks were used. |
+| What do we get for the show? | The artist gets $5,000 or 20% of ticket revenue, whichever is higher. Enter the revenue and deal terms to see which figure applies. |
+| Does this date break the clause? | An earlier booking restricts where the artist can play nearby. Check the new city and date against the list and dates in the agreement. |
+| Can we hold these dates? | A festival sends two options. Compare them with the artist’s existing holds to see which dates have a conflict before you reply. |
+
+</details>
+
+Use **Copy marks** to get an ID for a copy going to a listener, streaming service, or vinyl pressing plant. To trace a copy later, you’d need to put the ID into the audio, log who received it, and read the ID back.
+
+<details>
+<summary>In-app guide</summary>
+
+![Signet Docs in dark mode with instructions and example outcomes](docs/screenshots/docs-dark.png)
+
+</details>
 
 ## Run Signet
 
@@ -18,40 +110,13 @@ npm --prefix web run build
 SIGNET_SERVE_WEB=1 npm start
 ```
 
-Open `http://[::1]:8787/` in your browser. Choose **Your data** for a blank form or **Try a sample** for a worked example. [Local setup guide](docs/local-workspace.md)
-
-## Match a recording
-
-Pick a WAV or MP3 for each file. Your browser reads the audio and sends fingerprints to Signet on your machine.
-
-We cut a nine-second MP3 from a cello performance and ran it through Signet. Signet found the clip 17.184 seconds into the recording. [Source recording](https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg)
-
-![Signet’s recording comparison screen with evidence from matching audio frames](docs/screenshots/recording-match.png)
-
-## Work out a payout
-
-Enter the number of sales or plays, then add each payee’s share and rate by hand or import them from a CSV. At 1,000 sales, the artist gets $6 and the producer gets $2.
-
-```csv
-id,percent,rate
-artist-01,75,0.008
-producer-02,25,0.008
-```
-
-Use **Download result** to save the answer as JSON.
-
-![Signet’s royalty calculation with supplied payee data and payout results](docs/screenshots/royalties.png)
-
-<details>
-<summary>In-app guide</summary>
-
-![Signet Docs in dark mode with instructions and example outcomes](docs/screenshots/docs-dark.png)
-
-</details>
+Open `http://[::1]:8787/` in your browser. Choose **Your data** for a blank form or **Try a sample** to see what a result looks like before entering your own data. [Local setup guide](docs/local-workspace.md)
 
 ## Run a check on Fog
 
-Build the native helpers and sign in to Niobium. [Fog setup guide](fog/README.md)
+You can run checks on your computer as soon as the app is up. If you enable Niobium Fog, Signet can send part of the math to a remote computer while keeping the numbers it sends encrypted. That matters when a calculation uses rates or other figures your team keeps confidential.
+
+Build the native helpers and sign in to Niobium to use Fog. [Fog setup guide](fog/README.md)
 
 ```sh
 SIGNET_SERVE_WEB=1 SIGNET_COMPUTE=fog npm start
