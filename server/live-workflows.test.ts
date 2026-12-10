@@ -89,6 +89,24 @@ test('tour-settlement compares the guarantee with the agreed gross or net share'
   });
 });
 
+test('cue reconciliation keeps both kinds of unmatched entry and supports legacy callers', async () => {
+  const input = { licensedCueIds: ['opening', 'main-theme', 'opening'], episodeCueIds: ['opening', 'new-end'] };
+  assert.deepEqual(runJob('what-aired', input).sealed, ['opening']);
+  const report = { matched: ['opening'], missing: ['main-theme'], added: ['new-end'] };
+  assert.deepEqual(runJob('what-aired', { ...input, includeBreakdown: true }).sealed, report);
+  assert.deepEqual((await runFogJob('what-aired', { ...input, includeBreakdown: true })).sealed, report);
+});
+
+test('booking checks return the exact conflicting dates without showing unrelated busy dates', async () => {
+  const input = { holdDates: ['2027-05-16', '2027-05-15', '2027-05-16'], busyDates: ['2027-05-15', '2027-07-19'] };
+  assert.equal(runJob('secret-lineup', input).sealed, 'busy');
+  assert.equal(runJob('secret-lineup', { ...input, busyDates: [] }).sealed, 'free');
+  const report = { conflictingDates: ['2027-05-15'], clearDates: ['2027-05-16'] };
+  assert.deepEqual(runJob('secret-lineup', { ...input, includeBreakdown: true }).sealed, report);
+  assert.deepEqual((await runFogJob('secret-lineup', { ...input, includeBreakdown: true })).sealed, report);
+  assert.throws(() => runJob('secret-lineup', { ...input, holdDates: ['2027-02-29'] }), /real date/);
+});
+
 test('tour-settlement rounds the half-cent once, with the same Fog result', async () => {
   const input = { gross: 0.12, guarantee: 0, deductibleExpenses: 0.02, percentageBasis: 'net', advance: 0.01, includeBreakdown: true };
   for (const [versusPercent, share, balance] of [[4.99, 0, -0.01], [5, 0.01, 0]] as const) {

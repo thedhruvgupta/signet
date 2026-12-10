@@ -145,6 +145,30 @@ export class PreviewStore {
     });
   }
 
+  replaceTracks(albumId: string, before: Track[], after: Track[]) {
+    return this.transaction(() => {
+      if (this.albumState(albumId).sealed) throw new InputError('The first listening link locked this album’s tracks.', 409);
+      const current = this.tracks(albumId);
+      if (current.length !== before.length || current.some((track, index) => (
+        track.id !== before[index].id || track.title !== before[index].title
+      ))) throw new InputError('The track list changed. Refresh the album before editing it again.', 409);
+
+      const currentIds = new Set(current.map(({ id }) => id));
+      const nextIds = new Set(after.map(({ id }) => id));
+      if (nextIds.size !== after.length || after.some(({ id }) => !currentIds.has(id))) {
+        throw new InputError('Use each of this album’s uploaded tracks at most once.');
+      }
+
+      const removed = current.filter(({ id }) => !nextIds.has(id)).map(({ id }) => id);
+      // List and playback both follow insertion order. Replacing the ordered rows preserves track IDs and files.
+      this.db.prepare('DELETE FROM tracks WHERE album_id = ?').run(albumId);
+      const insert = this.db.prepare('INSERT INTO tracks (id, album_id, title) VALUES (?, ?, ?)');
+      for (const track of after) insert.run(track.id, albumId, track.title);
+      for (const id of removed) this.queueCleanup(id);
+      return { tracks: after, removed };
+    });
+  }
+
   issue(albumId: string, recipient: string, limit: number, expiresAt: number): Invite & { token: string } {
     recipient = text(recipient, 'Recipient').trim();
     if (!Number.isSafeInteger(limit) || limit < 1) throw new InputError('Listen limit must be a positive integer');

@@ -76,9 +76,45 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
   const [failed, setFailed] = useState<{ message: string; uncertain: boolean }>();
   const [issued, setIssued] = useState<Invite & { url: string }>();
   const [copied, setCopied] = useState("");
+  const [trackEdit, setTrackEdit] = useState<{ before: Track[]; tracks: Track[] }>();
+  const [trackStatus, setTrackStatus] = useState("");
   const albumPath = `albums/${encodeURIComponent(album.id)}`;
   const sealed = album.invites.length > 0;
   const tracksPending = !sealed && queue.length > 0;
+
+  function changeTracks(change: (tracks: Track[]) => Track[]) {
+    setTrackEdit(current => current && { ...current, tracks: change(current.tracks) });
+  }
+
+  function moveTrack(index: number, direction: -1 | 1) {
+    changeTracks(tracks => {
+      if (!tracks[index] || !tracks[index + direction]) return tracks;
+      const reordered = [...tracks];
+      [reordered[index], reordered[index + direction]] = [reordered[index + direction], reordered[index]];
+      return reordered;
+    });
+  }
+
+  function saveTracks(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!trackEdit) return;
+    void run(async () => {
+      try {
+        const result = await previewRequest<{ tracks: Track[]; cleanupPending: boolean }>(`${albumPath}/tracks`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(trackEdit),
+        });
+        update(current => ({ ...current, tracks: result.tracks }));
+        setTrackEdit(undefined);
+        setTrackStatus(result.cleanupPending ? "Track list saved. Removed files are queued for cleanup." : "Track list saved.");
+      } catch (error) {
+        if (error instanceof PreviewRequestError && error.status === 409) {
+          await refresh().catch(() => undefined);
+          setTrackEdit(undefined);
+        }
+        throw error;
+      }
+    });
+  }
 
   function uploadTracks() {
     void run(async () => {
@@ -112,6 +148,7 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
 
   function issueInvite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (trackEdit) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     void run(async () => {
@@ -150,13 +187,49 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
     <article className="preview-album" aria-labelledby={`${id}-album`}>
       <header className="preview-row preview-album-heading">
         <div><h2 id={`${id}-album`}>{album.title}</h2><p className="quiet">{album.artist}</p></div>
-        <Button variant="ghost" size="sm" isDisabled={busy} onPress={remove}>Delete album</Button>
+        <Button variant="ghost" size="sm" isDisabled={busy || !!trackEdit} onPress={remove}>Delete album</Button>
       </header>
       <section className="preview-section" aria-labelledby={`${id}-tracks`}>
-        <h3 id={`${id}-tracks`}>Track list</h3>
+        <div className="preview-row">
+          <h3 id={`${id}-tracks`}>Track list</h3>
+          {!sealed && !trackEdit && album.tracks.length > 0 && <Button variant="secondary" size="sm"
+            isDisabled={busy || tracksPending} onPress={() => {
+              setTrackStatus("");
+              setTrackEdit({ before: album.tracks, tracks: album.tracks });
+            }}>Edit track list</Button>}
+        </div>
         {sealed && <p className="quiet">The track list is locked after the first link is created.</p>}
         {!album.tracks.length && !queue.length && <p className="quiet">Add tracks in listening order.</p>}
-        {(album.tracks.length > 0 || queue.length > 0) && <ol className="preview-tracks" aria-live="polite">
+        {trackStatus && <p className="quiet" role="status">{trackStatus}</p>}
+        {trackEdit ? <form className="preview-section" onSubmit={saveTracks}>
+          {trackEdit.tracks.length ? <ol className="preview-tracks">
+            {trackEdit.tracks.map(({ id: trackId, title }, index) => <li key={trackId}>
+              <div className="preview-section">
+                <div className="field">
+                  <Label htmlFor={`${id}-${trackId}`}>Track {index + 1} title</Label>
+                  <Input id={`${id}-${trackId}`} required maxLength={120} value={title} disabled={busy}
+                    onChange={event => {
+                      const title = event.target.value;
+                      changeTracks(tracks => tracks.map(track => track.id === trackId ? { ...track, title } : track));
+                    }} />
+                </div>
+                <div className="preview-actions">
+                  <Button variant="ghost" size="sm" type="button" isDisabled={busy || index === 0}
+                    aria-label={`Move track ${index + 1} up`} onPress={() => moveTrack(index, -1)}>Move up</Button>
+                  <Button variant="ghost" size="sm" type="button" isDisabled={busy || index === trackEdit.tracks.length - 1}
+                    aria-label={`Move track ${index + 1} down`} onPress={() => moveTrack(index, 1)}>Move down</Button>
+                  <Button variant="ghost" size="sm" type="button" isDisabled={busy}
+                    aria-label={`Remove track ${index + 1}`} onPress={() => changeTracks(tracks => tracks.filter(track => track.id !== trackId))}>Remove</Button>
+                </div>
+              </div>
+            </li>)}
+          </ol> : null}
+          {trackEdit.tracks.length < trackEdit.before.length && <p className="quiet">Saving removes the tracks you took off this list.</p>}
+          <div className="preview-actions">
+            <Button type="submit" isDisabled={busy}>Save track list</Button>
+            <Button variant="ghost" type="button" isDisabled={busy} onPress={() => setTrackEdit(undefined)}>Cancel</Button>
+          </div>
+        </form> : (album.tracks.length > 0 || queue.length > 0) && <ol className="preview-tracks" aria-live="polite">
           {album.tracks.map(track => <li key={track.id}><div className="preview-row"><span>{track.title}</span><span className="quiet">Ready</span></div></li>)}
           {!sealed && queue.map(({ title }, index) => <li key={`queued-${index}`}>
             <div className="preview-row">
@@ -165,7 +238,7 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
             </div>
           </li>)}
         </ol>}
-        {!sealed && <>
+        {!sealed && !trackEdit && <>
           <div className="field preview-upload">
             <Label htmlFor={`${id}-audio`}>Choose audio files</Label>
             <input id={`${id}-audio`} type="file" multiple accept=".wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a"
@@ -202,7 +275,7 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
           : "Links work only on this computer. To share them remotely, configure a public HTTPS address and forwarding."}</p>
         {album.tracks.length === 0 ? <p className="quiet">Upload a track to create a link.</p>
           : <form className="preview-section" onSubmit={issueInvite} aria-describedby={`${id}-rules`}>
-              <fieldset className="preview-fields" disabled={busy || tracksPending}>
+              <fieldset className="preview-fields" disabled={busy || tracksPending || !!trackEdit}>
                 <div className="field"><Label htmlFor={`${id}-recipient`}>Recipient</Label>
                   <Input id={`${id}-recipient`} name="recipient" required maxLength={120} autoComplete="off" /></div>
                 <div className="field"><Label htmlFor={`${id}-limit`}>Listen limit</Label>
@@ -210,7 +283,7 @@ function AlbumDetails({ album, busy, remote, run, refresh, update, remove }: {
                 <div className="field"><Label htmlFor={`${id}-expiry`}>Expires after (days)</Label>
                   <Input id={`${id}-expiry`} name="expiry" type="number" required defaultValue="7" min={1} max={30} /></div>
               </fieldset>
-              <Button type="submit" isDisabled={busy || tracksPending}>Create link</Button>
+              <Button type="submit" isDisabled={busy || tracksPending || !!trackEdit}>Create link</Button>
             </form>}
         {issued && <div className="preview-link">
           <div className="field">

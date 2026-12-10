@@ -24,9 +24,11 @@ const limits: Record<string, string> = {
   "stream-fraud": "Review the underlying play logs before changing a payout.",
   "sealed-offer": "The local workspace receives both amounts. Each party needs an agreed trusted operator to use this check.",
   "ai-training": "The match only covers the inventory you supplied. Signet cannot inspect a model’s training data.",
+  "what-aired": "Check cue IDs and license terms before following up on an unmatched entry.",
   lawsuit: "Use the score to review the underlying musical features. It does not establish infringement.",
 };
-type SetlistComparison = { matched: string[]; missing: string[]; added: string[] };
+type ListComparison = { matched: string[]; missing: string[]; added: string[] };
+type DateComparison = { conflictingDates: string[]; clearDates: string[] };
 type Settlement = {
   grossDollars: number;
   deductibleExpensesDollars: number;
@@ -82,16 +84,11 @@ export function ResultDownload({ id, title, result, execution, context }: {
   return <Button className="case-export" variant="secondary" size="sm" type="button" onPress={download}>Download result</Button>;
 }
 
-function SetlistDetails({ comparison }: { comparison: SetlistComparison }) {
-  const groups = [
-    { label: "Matched", songs: comparison.matched },
-    { label: "Missing", songs: comparison.missing },
-    { label: "Added", songs: comparison.added },
-  ];
+function ResultLists({ groups }: { groups: { label: string; values: string[] }[] }) {
   return <dl className="case-breakdown">
-    {groups.map(({ label, songs }) => <div key={label}>
+    {groups.map(({ label, values }) => <div key={label}>
       <dt>{label}</dt>
-      <dd>{songs.length ? <ul className="list-disc ps-4">{songs.map(song => <li key={song}>{song}</li>)}</ul> : "None"}</dd>
+      <dd>{values.length ? <ul className="list-disc ps-4">{values.map(value => <li key={value}>{value}</li>)}</ul> : "None"}</dd>
     </div>)}
   </dl>;
 }
@@ -118,11 +115,17 @@ export function caseAnswer(load: Load<JobResult>) {
   const entries = Array.isArray(sealed) ? sealed : id === "sync" ? (sealed as { trackIds?: unknown[] })?.trackIds : undefined;
   const audit = id === "royalty-audit" ? sealed as { statementDollars?: number; expectedDollars?: number; shortfallDollars?: number } : undefined;
   const shares = id === "split-check" ? sealed as { totalPercent?: number } : undefined;
-  const setlist = id === "live-debut" ? sealed as SetlistComparison : undefined;
+  const comparison = id === "live-debut" || id === "what-aired" ? sealed as ListComparison : undefined;
+  const dates = id === "secret-lineup" ? sealed as DateComparison : undefined;
   const settlement = id === "tour-settlement" ? sealed as Settlement : undefined;
   let answer = answerText(id, sealed);
-  if (setlist?.matched) {
-    answer = `${setlist.matched.length} matched, ${setlist.missing.length} missing, ${setlist.added.length} added`;
+  if (comparison?.matched) {
+    const { matched, missing, added } = comparison;
+    answer = id === "live-debut" ? `${matched.length} matched, ${missing.length} missing, ${added.length} added`
+      : `${matched.length} matched, ${missing.length + added.length} to review`;
+  }
+  if (dates?.conflictingDates) {
+    answer = `${dates.conflictingDates.length} with conflicts, ${dates.clearDates.length} clear in the supplied calendar`;
   }
   if (typeof settlement?.remainingBalanceDollars === "number") {
     const balance = settlement.remainingBalanceDollars;
@@ -144,7 +147,15 @@ export function caseAnswer(load: Load<JobResult>) {
           <div><dt>Shortfall</dt><dd>{dollars.format(audit.shortfallDollars)}</dd></div>
         </dl>}
       {typeof shares?.totalPercent === "number" && <p>Total share: {shares.totalPercent}%.</p>}
-      {setlist?.matched && <SetlistDetails comparison={setlist} />}
+      {comparison?.matched && <ResultLists groups={[
+        { label: id === "live-debut" ? "Matched" : "Licensed and aired", values: comparison.matched },
+        { label: id === "live-debut" ? "Missing" : "Only on the licensed cue list", values: comparison.missing },
+        { label: id === "live-debut" ? "Added" : "Only on the aired cue sheet", values: comparison.added },
+      ]} />}
+      {dates?.conflictingDates && <ResultLists groups={[
+        { label: "Conflicts", values: dates.conflictingDates },
+        { label: "Proposed dates without a recorded conflict", values: dates.clearDates },
+      ]} />}
       {typeof settlement?.remainingBalanceDollars === "number" && <SettlementDetails settlement={settlement} />}
       {limits[id] && <p>{limits[id]}</p>}
       <ResultDownload id={id} title={load.value.title} result={sealed} execution={load.execution} />

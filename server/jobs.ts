@@ -45,6 +45,22 @@ function sharedIds(leftKey: string, rightKey: string): Job['evaluate'] {
   };
 }
 
+function compareLists(body: Record<string, unknown>, leftKey: string, rightKey: string): Evaluate {
+  const left = texts(body[leftKey], leftKey);
+  const right = [...new Set(texts(body[rightKey], rightKey))];
+  const breakdown = body.includeBreakdown === undefined ? false : boolean(body.includeBreakdown, 'includeBreakdown');
+  return math => {
+    const matched = math.intersection(left, right);
+    if (!breakdown) return matched;
+    const shared = new Set(matched);
+    return {
+      matched,
+      missing: [...new Set(left)].filter(value => !shared.has(value)),
+      added: right.filter(value => !shared.has(value)),
+    };
+  };
+}
+
 function equalHash(value: unknown, label: string): string {
   const hash = text(value, label);
   if (!/^[\da-f]+$/i.test(hash)) throw new InputError(`${label} must be hexadecimal`);
@@ -242,22 +258,7 @@ const calculators: Record<JobId, Job> = {
     keptSecret: ['Other pool records', 'Writer song list'],
   },
   'live-debut': {
-    evaluate(body) {
-      const planned = texts(body.setlistIds, 'setlistIds');
-      const performed = texts(body.recordingIds, 'recordingIds');
-      const breakdown = body.includeBreakdown === undefined ? false : boolean(body.includeBreakdown, 'includeBreakdown');
-      return math => {
-        const performedIds = [...new Set(performed)];
-        const matched = math.intersection(planned, performedIds);
-        if (!breakdown) return matched;
-        const shared = new Set(matched);
-        return {
-          matched,
-          missing: [...new Set(planned)].filter(title => !shared.has(title)),
-          added: performedIds.filter(title => !shared.has(title)),
-        };
-      };
-    },
+    evaluate: body => compareLists(body, 'setlistIds', 'recordingIds'),
     keptSecret: body => body.includeBreakdown === true ? [] : ['Setlist and recording IDs outside the intersection'],
   },
   'catalog-loan': {
@@ -274,8 +275,8 @@ const calculators: Record<JobId, Job> = {
     keptSecret: ['Play features'],
   },
   'what-aired': {
-    evaluate: sharedIds('licensedCueIds', 'episodeCueIds'),
-    keptSecret: ['Episode and license IDs outside the intersection'],
+    evaluate: body => compareLists(body, 'licensedCueIds', 'episodeCueIds'),
+    keptSecret: body => body.includeBreakdown === true ? [] : ['Episode and license IDs outside the intersection'],
   },
   'tour-settlement': {
     evaluate(body) {
@@ -347,9 +348,15 @@ const calculators: Record<JobId, Job> = {
     evaluate(body) {
       const holds = list(body.holdDates, 'holdDates').map(value => date(value, 'hold date'));
       const busy = list(body.busyDates, 'busyDates').map(value => date(value, 'busy date'));
-      return math => math.intersection(holds, busy).length ? 'busy' : 'free';
+      const breakdown = body.includeBreakdown === undefined ? false : boolean(body.includeBreakdown, 'includeBreakdown');
+      return math => {
+        const conflictingDates = math.intersection(holds, busy);
+        if (!breakdown) return conflictingDates.length ? 'busy' : 'free';
+        const conflicts = new Set(conflictingDates);
+        return { conflictingDates, clearDates: [...new Set(holds)].filter(day => !conflicts.has(day)) };
+      };
     },
-    keptSecret: ['Festival hold dates', 'Artist calendar'],
+    keptSecret: body => body.includeBreakdown === true ? ['Other artist calendar dates'] : ['Festival hold dates', 'Artist calendar'],
   },
   'session-proof': {
     evaluate(body) {

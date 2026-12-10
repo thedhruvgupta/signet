@@ -83,8 +83,25 @@ test('upload, redeem, stream, end, expire, and revoke a private album using both
   const source = process.env.SIGNET_TEST_RECORDING ? await readFile(process.env.SIGNET_TEST_RECORDING) : audioFile();
   const uploaded = await upload(source, 'First cut');
   assert.equal(uploaded.status, 201, await uploaded.clone().text());
-  const track = await uploaded.json() as { id: string };
-  assert.equal((await upload(audioFile(), 'Encore')).status, 201);
+  const track = await uploaded.json() as { id: string; title: string };
+  const encoreUpload = await upload(audioFile(), 'Encore');
+  assert.equal(encoreUpload.status, 201);
+  const encore = await encoreUpload.json() as typeof track;
+  const unusedUpload = await upload(audioFile(), 'Rough take');
+  assert.equal(unusedUpload.status, 201);
+  const unused = await unusedUpload.json() as typeof track;
+  const before = [track, encore, unused];
+  const revised = [encore, { ...track, title: 'Final mix' }];
+  const edit = (baseline: typeof before, tracks: typeof before) => fetch(local + albumPath + '/tracks', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ before: baseline, tracks }),
+  });
+  assert.equal((await edit(before, [encore, encore])).status, 400);
+  assert.equal((await edit(before, [{ id: '0f89e66e-8666-4fa8-bae1-3d2792627cee', title: 'Foreign track' }])).status, 400);
+  const edited = await edit(before, revised);
+  assert.equal(edited.status, 200);
+  assert.deepEqual(await edited.json(), { tracks: revised, cleanupPending: false });
+  assert(!(await readdir(directory)).includes(`${unused.id}.mp3`));
+  assert.equal((await edit(before, before)).status, 409);
 
   const issued = await post(local, `${albumPath}/invites`, inviteBody);
   assert.equal(issued.status, 201);
@@ -95,6 +112,7 @@ test('upload, redeem, stream, end, expire, and revoke a private album using both
   assert(!JSON.stringify(store.list()).includes(token));
   assert(!(await readFile(join(directory, 'previews.sqlite'))).includes(token.split('.')[1]));
   assert.equal((await upload(audioFile(), 'After release')).status, 409);
+  assert.equal((await edit(revised, [track])).status, 409);
   const view = (cookie?: string) => post(publicUrl, '/preview/view', { token }, { Origin: publicUrl, ...(cookie ? { Cookie: cookie } : {}) });
   const start = (cookie: string) => post(publicUrl, '/preview/start', { token }, { Origin: publicUrl, Cookie: cookie });
   const media = publicUrl + `/media/${invite.id}/${track.id}`;
@@ -103,7 +121,9 @@ test('upload, redeem, stream, end, expire, and revoke a private album using both
   const firstView = await view();
   const firstCookie = firstView.headers.get('Set-Cookie')?.split(';')[0];
   assert(firstCookie);
-  assert.equal((await firstView.json()).remaining, 1);
+  const openedInvite = await firstView.json();
+  assert.equal(openedInvite.remaining, 1);
+  assert.deepEqual(openedInvite.tracks, revised);
   const secondCookie = (await view()).headers.get('Set-Cookie')?.split(';')[0];
   assert(secondCookie && secondCookie !== firstCookie);
   assert.equal((await fetch(media, { headers: { Cookie: firstCookie } })).status, 403);

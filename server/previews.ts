@@ -6,13 +6,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { InputError } from './input.ts';
+import { InputError, list, object } from './input.ts';
 import { PreviewStore } from './previews-store.ts';
 import { setWorkspaceHeaders } from './web.ts';
 
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const secret = '[A-Za-z0-9_-]{43}';
 const tokenPattern = new RegExp(`^(${uuid})\\.(${secret})$`);
+const trackId = new RegExp(`^${uuid}$`);
 const devicePattern = new RegExp(`^${secret}$`);
 const sessionPattern = /^[0-9a-f]{32}$/;
 const albumRoute = new RegExp(`^/api/previews/albums/(${uuid})(?:/(tracks|invites))?$`);
@@ -60,6 +61,14 @@ function integer(value: unknown, label: string, max: number) {
     throw new InputError(`${label} must be a whole number from 1 to ${max}.`);
   }
   return value;
+}
+
+function orderedTracks(value: unknown) {
+  return list(value, 'Track list', 0, 50).map(item => {
+    const { id, title } = object(item, 'Track');
+    if (typeof id !== 'string' || !trackId.test(id)) throw new InputError('Invalid track ID.');
+    return { id, title: enteredText(title, 'a track title') };
+  });
 }
 
 async function* uploadChunks(request: IncomingMessage) {
@@ -173,6 +182,11 @@ export async function servePreviewAdmin(workspace: PreviewWorkspace | undefined,
     send(response, 201, workspace.store.createAlbum(enteredText(body?.title, 'an album title'), enteredText(body?.artist, 'the artist name')));
   } else if (request.method === 'POST' && album?.[2] === 'tracks') {
     send(response, 201, await upload(workspace, request, response, album[1], shutdown));
+  } else if (request.method === 'PUT' && album?.[2] === 'tracks') {
+    const body = object(await json(request), 'Track edits');
+    const { tracks, removed } = workspace.store.replaceTracks(album[1], orderedTracks(body.before), orderedTracks(body.tracks));
+    const cleanupPending = !clearPreviewCopies(workspace.store, removed);
+    send(response, 200, { tracks, cleanupPending });
   } else if (request.method === 'POST' && album?.[2] === 'invites') {
     const body = await json(request) as Record<string, unknown> | null;
     const recipient = enteredText(body?.recipient, 'a recipient name');

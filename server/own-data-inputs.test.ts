@@ -31,8 +31,18 @@ test('cue, society, and training lists prefer IDs and accept editable one-per-li
     const { fields, draft } = form(id);
     draft[first] = inputs.readListCsv('title,ID\nTheme,"Work, 1"\nAlternate,like-this', headers).join('\n');
     draft[second] = 'Work, 1\nLike-this';
-    assert.deepEqual(runJob(id, inputs.readCasePayload(id, draft, fields)).sealed, ['Work, 1']);
+    const expected = id === 'what-aired' ? { matched: ['Work, 1'], missing: ['like-this'], added: ['Like-this'] } : ['Work, 1'];
+    assert.deepEqual(runJob(id, inputs.readCasePayload(id, draft, fields)).sealed, expected);
   }
+});
+
+test('booking forms accept dates from CSV and manual entry', () => {
+  const { fields, draft } = form('secret-lineup');
+  draft.holdDates = inputs.readListCsv('date\n2027-06-10\n2027-06-12', ['date']).join('\n');
+  draft.busyDates = '2027-06-10';
+  assert.deepEqual(runJob('secret-lineup', inputs.readCasePayload('secret-lineup', draft, fields)).sealed, {
+    conflictingDates: ['2027-06-10'], clearDates: ['2027-06-12'],
+  });
 });
 
 test('single-column imports reject wrong headers, ragged rows, and values spanning lines', () => {

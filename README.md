@@ -90,7 +90,7 @@ Open a group to find the question you’ll see in Signet and what you’ll need 
 | In Signet | When you’d use it |
 | --- | --- |
 | What did we play? | The band swapped a song for a cover. Compare the planned and performed setlists to see what matched, what was skipped, and what was added. |
-| What actually aired? | The editor cut a track from the episode. Compare the licensed list with the broadcaster’s cue sheet to see which licensed tracks made it in. |
+| What actually aired? | The editor changed the music in an episode. Compare the licensed list with the broadcaster’s cue sheet to see what matched and which entries to follow up on. |
 | What do we get for the show? | Enter the guarantee, gross or net percentage terms, agreed expenses, and any advance already paid. Get the settlement and the remaining balance. |
 | Does this date break the clause? | An earlier booking restricts where the artist can play nearby. Check the new city and date against the list and dates in the agreement. |
 | Can we hold these dates? | A festival sends two options. Compare them with the artist’s existing holds to see which dates have a conflict before you reply. |

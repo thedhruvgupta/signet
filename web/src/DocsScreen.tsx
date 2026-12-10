@@ -27,10 +27,10 @@ const useCases: Record<CheckId, string> = {
   "sealed-ghost": "Writers may agree to keep a contribution confidential except during a dispute. This example shows what a credits administrator would see at each stage.",
   "ar-pass": "An A&R team reviewing many demos can apply a consistent cutoff. The result helps route higher-scoring demos to a human reviewer.",
   "live-debut": "The band drops a song and adds an encore. In Your data, compare the planned and performed lists to see matches, missing songs, and additions. Paste one title or ID per line or import CSV files with an id or title column.",
-  "what-aired": "A licensed cue may be cut from the final episode. In Your data, compare the licensed and aired cue lists. Paste one title or ID per line or import CSV files with an id or title column. The result lists cues found in both.",
+  "what-aired": "A licensed cue may be cut from the final episode. In Your data, paste one title or ID per line or import CSV files with an id or title column. Signet shows what matched and which cues appear on only one list.",
   "tour-settlement": "In Your data, enter gross receipts, a guarantee, and the artist’s percentage. Choose gross or net and add any agreed expenses and advance. Signet takes the larger of the guarantee and percentage amount, then subtracts the advance.",
   "radius-clause": "An agent gets a second offer near an existing date. Check the city and date against the earlier booking’s exclusive window before confirming.",
-  "secret-lineup": "A festival proposes two dates for the same act. Check the proposed holds before sharing a draft lineup or promising an appearance.",
+  "secret-lineup": "A festival proposes two dates for the same act. Paste the proposed dates and current bookings or import CSV files with a date column. Signet shows the dates with conflicts before you promise an appearance.",
 };
 
 const checkGuide: Record<CheckId, readonly [tryIt: string, result: string]> = {
@@ -168,7 +168,7 @@ export function DocsScreen() {
       <div className="docs-support">
         <Card className="desk-card docs-note">
           <h2>Send an album preview</h2>
-          <p>Install a current FFmpeg build. When you start the local workspace, set <code>SIGNET_PREVIEW_PORT=8790</code>. Create an album and add tracks in listening order. Signet gives listeners MP3 previews with source tags removed.</p>
+          <p>Install a current FFmpeg build. When you start the local workspace, set <code>SIGNET_PREVIEW_PORT=8790</code>. Upload your tracks and use <strong>Edit track list</strong> to set the titles and order. Signet gives listeners MP3 previews with source tags removed.</p>
           <p>Set 1 to 100 listens and an expiration of 1 to 30 days. Each listen lasts up to two hours in one browser. Copy the link when you create it. Use <strong>Revoke</strong> to close it. Listeners can record playback.</p>
           <p>To share remotely, set <code>SIGNET_PREVIEW_ORIGIN</code> to your HTTPS address and forward it only to the listener port.</p>
           <Link href="#/previews">Open Album previews</Link>

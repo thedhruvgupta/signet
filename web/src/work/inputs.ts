@@ -20,6 +20,7 @@ const labels: Record<string, string> = {
   advance: "Advance already paid ($, optional)", setlistIds: "Planned setlist", recordingIds: "Songs performed",
   licensedCueIds: "Licensed cue list", episodeCueIds: "Aired cue list", firstWorkIds: "First society’s work IDs",
   secondWorkIds: "Second society’s work IDs", masterIds: "Your master recording IDs", trainingSetIds: "Provider’s inventory IDs",
+  holdDates: "Proposed show dates", busyDates: "Existing holds and bookings",
   dollars: "Amount ($)", statementTotal: "Statement total ($)", streamCounts: "Statement lines",
   volume: "Volume", first: "First feature vector", second: "Second feature vector",
   bounces: "Alternate mixes", master: "Reference recording", upload: "Submitted clip",
@@ -60,9 +61,11 @@ function schema(example: Payload): Fields {
 const songList = { kind: "line-list", headers: ["id", "title"], hint: "One song title or ID per line. Use the same format in both lists." } as const;
 const cueList = { kind: "line-list", headers: ["id", "title"], hint: "One cue title or ID per line. Use the same format in both lists." } as const;
 const idList = { kind: "line-list", headers: ["id"], hint: "One ID per line. Use the same ID format in both lists." } as const;
+const dateList = { kind: "line-list", headers: ["date"], hint: "One date per line in YYYY-MM-DD format." } as const;
 const caseOverrides: Record<string, Fields> = {
   "live-debut": { setlistIds: songList, recordingIds: songList },
   "what-aired": { licensedCueIds: cueList, episodeCueIds: cueList },
+  "secret-lineup": { holdDates: dateList, busyDates: dateList },
   societies: { firstWorkIds: idList, secondWorkIds: idList },
   "ai-training": { masterIds: idList, trainingSetIds: idList },
   "tour-settlement": {
@@ -133,7 +136,7 @@ function readFields(draft: Record<string, Draft>, fields: Fields): Payload {
   return Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, read(draft[key], field, fieldLabel(key))]));
 }
 
-const breakdownJobs = new Set(["royalty-audit", "split-check", "live-debut", "tour-settlement"]);
+const breakdownJobs = new Set(["royalty-audit", "split-check", "live-debut", "what-aired", "tour-settlement", "secret-lineup"]);
 
 export function readCasePayload(jobId: string, draft: Record<string, Draft>, fields: Fields): Payload {
   const values = readFields(draft, fields);

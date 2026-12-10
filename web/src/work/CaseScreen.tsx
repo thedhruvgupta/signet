@@ -13,7 +13,8 @@ type CsvSource = { key: string } & (
 
 const formDescriptions: Record<string, string> = {
   "live-debut": "Compare the planned setlist with a performance report to see what matched, what was skipped, and what was added.",
-  "what-aired": "Compare the cue list from the license with the cue sheet for the aired episode.",
+  "what-aired": "Compare your licensed cues with the broadcaster’s cue sheet. See what matched and which entries are missing from either list.",
+  "secret-lineup": "Check proposed show dates against the artist’s existing holds and bookings.",
   "tour-settlement": "Use the promoter’s settlement sheet and the signed deal. The artist earns the higher of the guarantee and the agreed share, less any advance already paid.",
   "ai-training": "Compare your master recording IDs with a training inventory supplied by the provider.",
   societies: "Compare work IDs from the two collection societies’ registration lists.",

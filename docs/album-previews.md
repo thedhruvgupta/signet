@@ -11,7 +11,7 @@ Give each reviewer a listening link for your unreleased album. You choose how ma
    SIGNET_SERVE_WEB=1 SIGNET_PREVIEW_PORT=8790 npm start
    ```
 
-3. Open `http://[::1]:8787/` and choose **Album previews**. Enter the album title and artist. Add up to 50 tracks in listening order. Use WAV, MP3, FLAC, Ogg, AIFF, or M4A files up to 160 MiB each.
+3. Open `http://[::1]:8787/` and choose **Album previews**. Enter the album title and artist. Add up to 50 tracks. Choose **Edit track list** to rename, move, or remove tracks, then save the order listeners should hear. Use WAV, MP3, FLAC, Ogg, AIFF, or M4A files up to 160 MiB each.
 4. In **Listening links**, enter a recipient label, a limit of 1 to 100 listens, and a lifetime of 1 to 30 days. Press **Create link** and copy the full address while it is visible. The first link locks the album’s track list.
 5. Open the link in a browser with first-party cookies enabled and press **Start listen**. Use a test link so you don’t spend a reviewer’s listen.
 

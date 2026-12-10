@@ -52,10 +52,10 @@ Run a lookup for each link you want to check. Handle account sync, ongoing monit
 ### On the road
 
 - **What did we play?** Compare the planned setlist with the songs you performed. Review matches, missing songs, and additions.
-- **What actually aired?** Compare your license with the broadcaster’s cue sheet, the list of songs used in the episode. Signet lists the licensed cues present on both lists.
+- **What actually aired?** Compare your license with the broadcaster’s cue sheet, the list of songs used in the episode. Signet lists the matches and the cues that appear on only one list.
 - **What do we get for the show?** Enter the gross receipts, guarantee, and artist’s percentage. Choose gross receipts or net after agreed expenses for the percentage calculation. Signet takes the larger of the guarantee and the percentage amount, then subtracts any advance you already paid.
 - **Does this date break the clause?** Check whether a prior booking’s exclusivity terms block a proposed city and date.
-- **Can we hold these dates?** Check whether an artist has a conflict on any of the festival’s proposed dates.
+- **Can we hold these dates?** Enter the proposed dates and the artist’s existing holds or bookings. You can paste dates in `YYYY-MM-DD` format or import a CSV with a `date` column. Signet shows which dates overlap.
 
 For a setlist or cue-sheet check, paste one title or ID per line, or import a CSV with an `id` or `title` column. Use the same identifiers in both lists.
 
