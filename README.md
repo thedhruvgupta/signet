@@ -2,25 +2,35 @@
   <img src="docs/brand/signet-banner.png" alt="Signet. Recording and royalty checks." width="100%">
 </h1>
 
-<p align="center">
-  <a href="#run-locally">Run locally</a> ·
-  <a href="#work-with-your-data">Use your data</a> ·
-  <a href="#run-with-niobium-fog">Run with Fog</a>
-</p>
+Signet runs music rights checks on your computer. Choose a master and a clip to see whether they match and where the clip starts. Compare a royalty payment with your own play counts and rates to check for a shortfall.
 
 ![Signet’s Rights desk with search, category filters, and available checks](docs/screenshots/rights-desk.png)
 
-Signet is a local workspace for comparing recordings, calculating royalty payouts, and checking rights records. Browse 26 checks across recordings, money, studio work, and touring. Open **Your data** to enter values, or **Try a sample** to see a documented result first. The hidden writer check is sample-only.
+## Run Signet
 
-## Work with your data
+Use Node.js 22.18 or later.
 
-| Task | What you supply | What you get |
-| --- | --- | --- |
-| Compare recordings | A reference recording and a clip | A match decision, the estimated start time for a match, and a count of matching audio frames. The browser reads both files and sends fingerprints to your local service. |
-| Calculate royalties | A unit count plus payee IDs, shares, and rates entered by hand or imported from CSV | A payout for each payee. In the royalty audit, compare a statement total against line items to see the calculated amount and shortfall. |
-| Check a deal or split | An artist’s minimum and a label’s offer, or a list of claimed shares | An offer comparison or a check that the shares add up to 100%. In **Your data**, the split result also shows the total. |
+```sh
+git clone https://github.com/thedhruvgupta/signet.git
+cd signet
+npm --prefix web ci
+npm --prefix web run build
+SIGNET_SERVE_WEB=1 npm start
+```
 
-Import royalty payees with the columns `id,percent,rate`. For example, enter **1,000** units with this CSV to calculate payouts of **$6.00** and **$2.00**.
+Open `http://[::1]:8787/` in your browser. Choose **Your data** for a blank form or **Try a sample** for a worked example. [Local setup guide](docs/local-workspace.md)
+
+## Match a recording
+
+Pick a WAV or MP3 for each file. Your browser reads the audio and sends fingerprints to Signet on your machine.
+
+We cut a nine-second MP3 from a cello performance and ran it through Signet. Signet found the clip 17.184 seconds into the recording. [Source recording](https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg)
+
+![Signet’s recording comparison screen with evidence from matching audio frames](docs/screenshots/recording-match.png)
+
+## Work out a payout
+
+Enter the number of sales or plays, then add each payee’s share and rate by hand or import them from a CSV. At 1,000 sales, the artist gets $6 and the producer gets $2.
 
 ```csv
 id,percent,rate
@@ -28,60 +38,29 @@ artist-01,75,0.008
 producer-02,25,0.008
 ```
 
-Use **Download result** on a completed **Your data** check to save its answer and execution details as JSON. [Check reference and API inputs](docs/jobs.md)
-
-<details>
-<summary>Recording comparison, royalties, and the dark-mode guide</summary>
-
-The recording screenshot uses a public-domain cello performance. The royalty screenshot uses fictional payees. Fog job IDs are redacted.
-
-**Recording match**
-
-![Signet’s recording comparison screen with evidence from matching audio frames](docs/screenshots/recording-match.png)
-
-**Royalties**
+Use **Download result** to save the answer as JSON.
 
 ![Signet’s royalty calculation with supplied payee data and payout results](docs/screenshots/royalties.png)
 
-**Dark-mode guide**
+<details>
+<summary>In-app guide</summary>
 
 ![Signet Docs in dark mode with instructions and example outcomes](docs/screenshots/docs-dark.png)
 
 </details>
 
-## Run locally
+## Run a check on Fog
 
-Build and start the workspace from the repository root with Node.js 22.18 or later.
-
-```sh
-npm --prefix web ci
-npm --prefix web run build
-SIGNET_SERVE_WEB=1 npm start
-```
-
-Open [http://[::1]:8787/](http://[::1]:8787/) and choose a check. The local mode runs both calculation paths on your computer and compares their answers. Set `SIGNET_HOST=127.0.0.1` to use IPv4 or `SIGNET_PORT` to change the port. [Workspace setup](docs/local-workspace.md)
-
-## Run with Niobium Fog
-
-Use the [Fog runbook](fog/README.md) to install the Niobium SDK beside Signet, build the two native helpers, and sign in. Start the workspace in Fog mode.
+Build the native helpers and sign in to Niobium. [Fog setup guide](fog/README.md)
 
 ```sh
 SIGNET_SERVE_WEB=1 SIGNET_COMPUTE=fog npm start
 ```
 
-Your local service encrypts arithmetic inputs for a remote worker, decrypts the returned values on your machine, and compares the answer with a local reference. When a check uses Fog, the **Answer** panel shows the worker job IDs and the duration of that execution. The receipt records what Signet observed during the run. [Receipt fields](fog/README.md#read-the-receipt)
+Your computer encrypts the numbers it sends to Fog. It keeps the key, decrypts Fog’s reply, and checks the answer against a local calculation. You can find the Fog job ID and elapsed time in the answer panel.
 
-## Privacy boundary
+The local Signet service can read your inputs and decrypted results. Run it on a machine you trust. [Threat model](docs/threat-model.md)
 
-Run Signet on a trusted workstation for yourself or one trusted team. The local service can read submitted values, recording fingerprints, and decrypted intermediate results. Fog receives encrypted operands and information about the batch and its operations. The decryption key stays on the workstation.
+## Tests
 
-The workspace binds to loopback, so keep it on the computer that runs it. Copy marks generates an ID for a selected recipient type. A file-marking workflow would embed that ID, associate it with the recipient, and read it back. [Threat model](docs/threat-model.md)
-
-## Verify
-
-```sh
-npm test
-npm --prefix web run build
-```
-
-With a Fog workspace running, `node scripts/check-fog-live.mjs` checks the 26 sample results and requires Fog receipts. Pass `--base-url` if your workspace uses a different address. The command submits live jobs using the configured account. [Verification and troubleshooting](docs/run.md)
+Run `npm test` for the local API tests. With a Fog workspace running, `node scripts/check-fog-live.mjs` submits the 26 sample checks to your Fog account and compares their answers with the local results. [API reference](docs/jobs.md) · [Troubleshooting](docs/run.md)
