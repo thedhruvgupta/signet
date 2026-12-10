@@ -49,12 +49,23 @@
 .case-row { display: grid; gap: 0.35rem; min-width: 0; }
 .case-checkbox { display: flex; align-items: center; gap: 0.65rem; min-height: 44px; }
 .case-checkbox input { accent-color: var(--accent); width: 1rem; height: 1rem; }
-.case-fields input:not([type="checkbox"]), .case-fields textarea {
+.case-fields input:not([type="checkbox"]), .case-fields textarea, .case-fields select {
   scroll-margin: 1rem;
   max-width: 100%;
 }
 .case-fields input[type="file"] { padding: 0.5rem; border: 1px solid var(--input-rule); border-radius: var(--radius-control); }
-.case-import { padding-block-end: 0.85rem; border-block-end: 1px solid var(--rule); }
+.case-import, .case-list-import { padding-block-end: 0.85rem; border-block-end: 1px solid var(--rule); }
+.case-list-field { display: grid; gap: 0.75rem; }
+.case-select {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--input-rule);
+  border-radius: var(--radius-control);
+  background: var(--inset);
+  color: var(--ink);
+  font: inherit;
+}
 .case-export { justify-self: start; min-height: 44px; }
 .case-result-lines { display: grid; gap: 0.45rem; }
 .case-breakdown { display: grid; gap: 0.35rem; }
