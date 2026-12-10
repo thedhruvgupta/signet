@@ -1,0 +1,79 @@
+/* Hallmark · scope: app screen · theme: Signet · modes: light+dark */
+/* Keep the album selection compact and give track order and link status room to read. */
+
+.preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 4vw, 3rem);
+  margin-block-start: 1.25rem;
+}
+
+.preview-album, .preview-section { display: grid; min-width: 0; gap: 0.75rem; }
+.preview-album { gap: 1.4rem; }
+.preview-layout :is(h2, h3, strong) { font-weight: 650; overflow-wrap: anywhere; }
+.preview-album-heading h2 { font-size: 1.35rem; line-height: 1.25; text-wrap: balance; }
+.preview-row, .preview-actions { display: flex; align-items: center; gap: 0.5rem 0.85rem; }
+.preview-row { justify-content: space-between; }
+.preview-row > div { min-width: 0; overflow-wrap: anywhere; }
+.preview-row > button { flex: none; }
+.preview-actions { flex-wrap: wrap; }
+.preview-section > button { justify-self: start; }
+.preview-layout button, .preview-setup button { min-height: 44px; }
+
+.preview-albums, .preview-invites { list-style: none; margin: 0; padding: 0; }
+.preview-albums { display: grid; gap: 0.2rem; }
+.preview-albums button {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  width: 100%;
+  height: auto;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.preview-albums button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.preview-albums button:active { background: var(--accent-soft-hover); }
+.preview-create { padding-block-start: 0.75rem; border-block-start: 1px solid var(--rule); }
+
+.preview-album > section, .preview-empty { border-block-start: 1px solid var(--rule); padding-block: 0.85rem; }
+.preview-tracks { list-style: decimal; margin: 0; padding-inline-start: 1.65rem; }
+.preview-tracks li, .preview-invites li { padding-block: 0.55rem; overflow-wrap: anywhere; }
+.preview-tracks li + li, .preview-invites li + li { border-block-start: 1px solid var(--rule); }
+.preview-tracks .quiet { flex: none; }
+.preview-upload input { width: fit-content; max-width: 100%; padding: 0.5rem; border: 1px solid var(--input-rule); border-radius: var(--radius-control); }
+.preview-upload input:disabled { background: var(--inset); color: var(--muted); cursor: not-allowed; }
+.preview-upload input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.preview-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.75fr) minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.65rem;
+  border: 0;
+  padding: 0;
+}
+.preview-link {
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  padding: 0.85rem;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+.preview-link p[role="status"]:empty { display: none; }
+.preview-setup { margin-block-start: 1rem; max-width: 46rem; overflow-wrap: anywhere; }
+
+@media (max-width: 43rem) {
+  .preview-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 28rem) {
+  .preview-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .preview-fields > :first-child { grid-column: 1 / -1; }
+  .site-nav nav:has(a[href="#/previews"]) a > svg { display: none; }
+}

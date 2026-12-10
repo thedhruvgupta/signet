@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Listen to an album shared with you through Signet.">
+    <title>Album preview | Signet</title>
+    <link rel="icon" href="/signet.png" type="image/png">
+    <link rel="stylesheet" href="/preview.css">
+    <script src="/preview.js" defer></script>
+  </head>
+  <body>
+    <main class="listener">
+      <header class="brand">
+        <img src="/signet.png" alt="Signet" width="360" height="120">
+      </header>
+      <section class="album" aria-labelledby="album-title">
+        <h1 id="album-title" tabindex="-1" dir="auto">Album preview</h1>
+        <p class="artist" id="artist" dir="auto" hidden></p>
+        <noscript><p>Enable JavaScript and reopen your preview link to listen.</p></noscript>
+      </section>
+
+      <section class="session" id="session" aria-label="Listening session" hidden>
+        <div class="session-info">
+          <p id="remaining"></p>
+          <p class="quiet">Link expires <time id="expires"></time></p>
+        </div>
+        <p id="start-note" class="session-note" hidden>Starting uses one listen. You have up to 2 hours to play the album in this browser.</p>
+        <div id="active-note" class="session-note" hidden>
+          <p><strong id="time-left"></strong> left in this listen</p>
+          <p class="quiet">This listen ends when the last track finishes.</p>
+        </div>
+        <button type="button" class="primary" id="start" hidden>Start listen</button>
+        <button type="button" id="finish" hidden>End listen</button>
+      </section>
+
+      <div class="feedback">
+        <p id="status" role="status"></p>
+        <button type="button" id="retry" hidden>Check link again</button>
+      </div>
+
+      <section class="tracks" id="tracks" aria-labelledby="tracks-heading" hidden>
+        <div class="tracks-heading">
+          <h2 id="tracks-heading">Tracks</h2>
+          <span class="quiet" id="track-count"></span>
+        </div>
+        <div class="player" id="player" hidden>
+          <p class="now-playing" id="now-playing" dir="auto"></p>
+          <div class="transport">
+            <audio id="audio" controls controlslist="nodownload" preload="none" tabindex="0" aria-label="Track playback"></audio>
+            <button type="button" id="next">Next track</button>
+          </div>
+        </div>
+        <ol id="track-list" role="list"></ol>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,297 @@
+/* Hallmark · v2.0.0 · shape: app screen · theme: Signet · signature: album track list */
+/* Critique: give album and artist room, then put the listening terms beside the action. */
+
+:root {
+  color-scheme: light dark;
+  --paper: #f4f1eb;
+  --panel: #fffcf8;
+  --ink: #1c1917;
+  --muted: #57534e;
+  --rule: #e1d9ce;
+  --control-rule: #8e7e74;
+  --hover: #ede5db;
+  --accent: #9a3412;
+  --accent-hover: #7c2d12;
+  --accent-ink: #fffaf5;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1b1517;
+    --panel: #251d20;
+    --ink: #f6ebe6;
+    --muted: #c8b5b2;
+    --rule: #4d3a40;
+    --control-rule: #8a747a;
+    --hover: #302528;
+    --accent: #e6aab1;
+    --accent-hover: #f2bec4;
+    --accent-ink: #31191f;
+  }
+
+  .brand img {
+    filter: brightness(0) invert(1);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+  line-height: 1.5;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+p,
+ol {
+  margin: 0;
+}
+
+h1,
+p,
+.track-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+button,
+audio {
+  min-height: 44px;
+}
+
+button {
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--control-rule);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: var(--hover);
+}
+
+button:active:enabled {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.listener {
+  width: min(100% - 2.5rem, 42rem);
+  margin-inline: auto;
+  padding-bottom: 3rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.brand img {
+  display: block;
+  width: 7.5rem;
+  height: auto;
+}
+
+.album {
+  padding-block: clamp(1.75rem, 5vw, 3.25rem) 1.75rem;
+}
+
+.album h1 {
+  font-size: clamp(2rem, 6vw, 3.75rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.artist {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.session {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  padding: 1.125rem;
+  border: 1px solid var(--rule);
+  border-radius: calc(2 * var(--radius));
+  background: var(--panel);
+}
+
+.session button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.session-note {
+  font-size: 0.875rem;
+}
+
+.session-info > :first-child {
+  font-weight: 650;
+}
+
+.quiet {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+#time-left {
+  font-variant-numeric: tabular-nums;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+button.primary:hover:enabled {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+button.primary:active:enabled {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.feedback {
+  display: grid;
+  justify-items: start;
+  gap: 0.625rem;
+  color: var(--muted);
+}
+
+.feedback:has(#status:not(:empty), #retry:not([hidden])) {
+  margin-block: 0.75rem;
+}
+
+.tracks {
+  margin-top: 1.5rem;
+}
+
+.tracks-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.625rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tracks-heading h2 {
+  font-size: 1.125rem;
+}
+
+.track-list-item {
+  border-bottom: 1px solid var(--rule);
+}
+
+#track-list {
+  padding: 0;
+  list-style: none;
+}
+
+.track-button {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.625rem 0.25rem;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+
+.track-button:disabled {
+  color: var(--ink);
+}
+
+.track-number {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.track-state {
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+
+.player {
+  margin-block: 0.75rem;
+  padding-block: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.now-playing {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.transport audio {
+  flex: 1 1 17rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 27rem) {
+  .session {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .session button {
+    grid-column: auto;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.5rem;
+  }
+}

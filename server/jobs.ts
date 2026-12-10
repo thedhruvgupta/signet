@@ -242,8 +242,23 @@ const calculators: Record<JobId, Job> = {
     keptSecret: ['Other pool records', 'Writer song list'],
   },
   'live-debut': {
-    evaluate: sharedIds('setlistIds', 'recordingIds'),
-    keptSecret: ['Setlist and recording IDs outside the intersection'],
+    evaluate(body) {
+      const planned = texts(body.setlistIds, 'setlistIds');
+      const performed = texts(body.recordingIds, 'recordingIds');
+      const breakdown = body.includeBreakdown === undefined ? false : boolean(body.includeBreakdown, 'includeBreakdown');
+      return math => {
+        const performedIds = [...new Set(performed)];
+        const matched = math.intersection(planned, performedIds);
+        if (!breakdown) return matched;
+        const shared = new Set(matched);
+        return {
+          matched,
+          missing: [...new Set(planned)].filter(title => !shared.has(title)),
+          added: performedIds.filter(title => !shared.has(title)),
+        };
+      };
+    },
+    keptSecret: body => body.includeBreakdown === true ? [] : ['Setlist and recording IDs outside the intersection'],
   },
   'catalog-loan': {
     evaluate: evaluateCatalogLoan,
@@ -267,12 +282,37 @@ const calculators: Record<JobId, Job> = {
       const gross = amount(body.gross, 'gross');
       const guarantee = amount(body.guarantee, 'guarantee');
       const share = percent(body.versusPercent, 'versusPercent');
+      const breakdown = body.includeBreakdown === undefined ? false : boolean(body.includeBreakdown, 'includeBreakdown');
+      const expenses = body.deductibleExpenses === undefined ? 0 : amount(body.deductibleExpenses, 'deductibleExpenses');
+      const advance = body.advance === undefined ? 0 : amount(body.advance, 'advance');
+      const basis = body.percentageBasis === undefined && expenses === 0 ? 'gross' : body.percentageBasis;
+      if (basis !== 'gross' && basis !== 'net') {
+        throw new InputError('percentageBasis must be gross or net. Choose the agreed basis when entering expenses.');
+      }
+      if (basis === 'net' && expenses > gross) {
+        throw new InputError('deductibleExpenses cannot exceed gross for a net deal');
+      }
       return math => {
-        const percentageCents = math.roundProduct(gross, share, 10_000);
-        return (math.atLeast(guarantee, percentageCents) ? guarantee : percentageCents) / 100;
+        const percentageBase = basis === 'net' && expenses ? math.sum([gross, -expenses]) : gross;
+        const percentageCents = math.roundProduct(percentageBase, share, 10_000);
+        const settlement = math.atLeast(guarantee, percentageCents) ? guarantee : percentageCents;
+        const balance = advance ? math.sum([settlement, -advance]) : settlement;
+        if (!breakdown) return balance / 100;
+        return {
+          grossDollars: gross / 100,
+          deductibleExpensesDollars: expenses / 100,
+          percentageBasis: basis,
+          percentageBaseDollars: percentageBase / 100,
+          versusPercent: share / 100,
+          guaranteeDollars: guarantee / 100,
+          percentageDollars: percentageCents / 100,
+          settlementDollars: settlement / 100,
+          advanceDollars: advance / 100,
+          remainingBalanceDollars: balance / 100,
+        };
       };
     },
-    keptSecret: ['Gross and negotiated terms'],
+    keptSecret: body => body.includeBreakdown === true ? [] : ['Gross and negotiated terms'],
   },
   'radius-clause': {
     evaluate(body) {

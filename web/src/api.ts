@@ -1,4 +1,4 @@
-const apiBase = (import.meta.env.VITE_API_BASE || (import.meta.env.DEV ? "http://[::1]:8787" : "")).replace(/\/$/, "");
+export const apiBase = (import.meta.env.VITE_API_BASE || (import.meta.env.DEV ? "http://[::1]:8787" : "")).replace(/\/$/, "");
 
 export type JsonValue = number | string | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type Payload = Record<string, JsonValue>;

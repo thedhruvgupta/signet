@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowLeft, ArrowRight, AudioLines, BookText, Fingerprint, LayoutGrid, Search, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, AudioLines, BookText, Disc3, Fingerprint, LayoutGrid, Search, X, type LucideIcon } from "lucide-react";
 import { Alert, Button, Input, Link, Spinner } from "@heroui/react";
 import "./studio.css";
 import "./theme.css";
@@ -14,6 +14,7 @@ import { MarksScreen } from "./MarksScreen";
 import { CheckCard } from "./ui/DirectoryCards";
 import { ThemeToggle } from "./theme";
 import { useRequest } from "./useRequest";
+import { PreviewScreen } from "./work/PreviewScreen";
 
 function routeFromLocation() {
   return window.location.hash.slice(1).replace(/^\//, "");
@@ -112,7 +113,8 @@ function App() {
   const { load, run } = useRequest<Job[]>();
   const docs = route === "docs";
   const marks = route === "marks";
-  const checks = !docs && !marks;
+  const previews = route === "previews";
+  const checks = !docs && !marks && !previews;
   const home = route === "";
   const jobs = load.status === "ready" ? load.value : [];
   const sample = route.endsWith("/sample");
@@ -149,6 +151,9 @@ function App() {
             <Link href="#/marks" aria-current={marks ? "page" : undefined}>
               <Fingerprint size={16} aria-hidden="true" /> Copy marks
             </Link>
+            <Link href="#/previews" aria-current={previews ? "page" : undefined}>
+              <Disc3 size={16} aria-hidden="true" /> Album previews
+            </Link>
             <Link href="#/docs" aria-current={docs ? "page" : undefined}>
               <BookText size={16} aria-hidden="true" /> Docs
             </Link>
@@ -158,6 +163,7 @@ function App() {
       </header>
       <main className={`workspace studio-main${checks && !home || marks ? " workspace--check" : ""}`} aria-labelledby="page-title">
         {docs && <DocsScreen />}
+        {previews && <PreviewScreen />}
         {marks && <MarksScreen marks={marksByTarget}
           onMark={(target, id) => setMarksByTarget((previous) => ({ ...previous, [target]: id }))} />}
         {checks && !home && (

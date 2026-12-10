@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { InputError, object } from './input.ts';
 import { catalog, envelope, runFogJob, runJob } from './jobs.ts';
 import { fogEnabled, FogError } from './fog-transport.ts';
+import { lookupPlatformEvidence } from './platform-evidence.ts';
+import { createPreviewListener, openPreviews, previewSettings, servePreviewAdmin, type PreviewWorkspace } from './previews.ts';
 import { serveWorkspaceFile, setWorkspaceHeaders } from './web.ts';
 
 const maxBody = 128 * 1024;
@@ -70,13 +72,14 @@ function assignMark(input: unknown) {
   return { ...envelope('marks', 'Marks', plaintext, { markId: encodedId, target }, []), markId, target };
 }
 
-async function route(request: IncomingMessage, response: ServerResponse, workspace: boolean, shutdown?: AbortSignal) {
+async function route(request: IncomingMessage, response: ServerResponse, workspace: boolean, shutdown?: AbortSignal,
+  previews?: PreviewWorkspace) {
   response.setHeader('Cache-Control', 'no-store');
   if (workspace) setWorkspaceHeaders(response);
   else cors(request, response);
   const path = request.url?.split('?')[0] ?? '';
   const job = /^\/api\/jobs\/([^/]+)$/.exec(path);
-  const allowed = path === '/api/jobs' ? 'GET' : path === '/api/marks' || job ? 'POST' : undefined;
+  const allowed = path === '/api/jobs' ? 'GET' : path === '/api/marks' || path === '/api/platform-evidence' || job ? 'POST' : undefined;
   try {
     const host = request.headers.host ?? '';
     if (!/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) {
@@ -93,6 +96,7 @@ async function route(request: IncomingMessage, response: ServerResponse, workspa
         || (path.startsWith('/api/') && site !== undefined && site !== 'none' && site !== 'same-origin')) {
         throw new InputError('The workspace API requires its own origin', 403);
       }
+      if (await servePreviewAdmin(previews, request, response, path, json, shutdown)) return;
       if (!allowed && await serveWorkspaceFile(request, response, path)) return;
     }
     if (!allowed) throw new InputError('Unknown endpoint', 404);
@@ -109,6 +113,10 @@ async function route(request: IncomingMessage, response: ServerResponse, workspa
       return;
     }
     const input = await json(request);
+    if (path === '/api/platform-evidence') {
+      send(response, 200, await lookupPlatformEvidence(input));
+      return;
+    }
     if (path === '/api/marks') {
       send(response, 201, assignMark(input));
       return;
@@ -122,6 +130,7 @@ async function route(request: IncomingMessage, response: ServerResponse, workspa
     send(response, 200, result);
   } catch (error) {
     if (response.destroyed) return;
+    if (path.startsWith('/api/previews/')) request.resume();
     if (error instanceof InputError || error instanceof FogError) {
       send(response, error.status, { error: error.message });
       return;
@@ -130,9 +139,9 @@ async function route(request: IncomingMessage, response: ServerResponse, workspa
   }
 }
 
-export function createApi(shutdown?: AbortSignal) {
+export function createApi(shutdown?: AbortSignal, previews?: PreviewWorkspace) {
   const workspace = process.env.SIGNET_SERVE_WEB === '1';
-  return createServer((request, response) => void route(request, response, workspace, shutdown));
+  return createServer((request, response) => void route(request, response, workspace, shutdown, previews));
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
@@ -144,10 +153,17 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     throw new Error('SIGNET_PORT must be a port number from 1 to 65535');
   }
   const shutdown = new AbortController();
-  const server = createApi(shutdown.signal);
+  const settings = previewSettings();
+  if (settings && process.env.SIGNET_SERVE_WEB !== '1') throw new Error('Album previews require SIGNET_SERVE_WEB=1');
+  if (settings?.port === port) throw new Error('Use a different port for the listener service');
+  const previews = settings && openPreviews(settings);
+  const listener = previews && createPreviewListener(previews);
+  const server = createApi(shutdown.signal, previews);
   const stop = () => {
     shutdown.abort();
-    server.close();
+    const closeWorkspace = new Promise<void>(done => server.close(() => done()));
+    const closeListener = new Promise<void>(done => listener ? listener.close(() => done()) : done());
+    void Promise.all([closeWorkspace, closeListener]).then(() => previews?.store.close());
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
@@ -155,5 +171,8 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const address = host === '::1' ? '[::1]' : host;
     const service = process.env.SIGNET_SERVE_WEB === '1' ? 'workspace' : 'API';
     console.log(`Signet ${service} listening at http://${address}:${port} (${fogEnabled ? 'Fog' : 'local'} computation)`);
+  });
+  if (listener && settings) listener.listen(settings.port, '127.0.0.1', () => {
+    console.log(`Signet listener listening at 127.0.0.1:${settings.port} (${settings.origin.origin})`);
   });
 }
