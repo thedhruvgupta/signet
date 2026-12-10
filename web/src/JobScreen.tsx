@@ -9,6 +9,7 @@ import { CheckSwitch } from "./ui/CheckControls";
 import { CheckLayout } from "./ui/CheckLayout";
 import { useRequest } from "./useRequest";
 import { CaseScreen } from "./work/CaseScreen";
+import { MerchScreen } from "./work/MerchScreen";
 import { RecordingScreen } from "./work/RecordingScreen";
 
 type Draft = Record<string, string | boolean>;
@@ -202,7 +203,9 @@ export function JobScreen({ job, sample }: { job: Job; sample: boolean }) {
         </nav>}
     {usingSample
       ? Custom ? <Custom job={job} /> : <GenericJobScreen job={job} />
-      : job.id === "takedown" ? <RecordingScreen job={job} /> : <CaseScreen job={job} />}
+      : job.id === "takedown" ? <RecordingScreen job={job} />
+      : job.id === "bootleg-merch" ? <MerchScreen job={job} />
+      : <CaseScreen job={job} />}
   </>;
 }
 

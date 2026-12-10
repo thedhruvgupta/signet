@@ -44,9 +44,9 @@ export const groups = [
     title: "On the road",
     icon: Radio,
     jobs: [
-      ["live-debut", "What did we play?", "Setlist versus the board tape."],
-      ["what-aired", "What actually aired?", "Licensed cues versus the episode."],
-      ["tour-settlement", "What do we get for the show?", "The artist’s cut, not the whole settlement sheet."],
+      ["live-debut", "What did we play?", "Compare the planned setlist with the venue’s song list."],
+      ["what-aired", "What actually aired?", "Match your licensed tracks to the broadcaster’s cue sheet."],
+      ["tour-settlement", "What do we get for the show?", "Work out the artist’s pay and what is left after the advance."],
       ["radius-clause", "Does this date break the clause?", "A city and a day against the exclusivity window."],
       ["secret-lineup", "Can we hold these dates?", "Festival holds versus the artist’s calendar."],
     ],

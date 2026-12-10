@@ -23,7 +23,6 @@ async function previewRequest<T>(path: string, options: RequestInit = {}): Promi
   const response = await fetch(`/api/previews/${path}`, {
     ...options,
     cache: "no-store",
-    mode: "same-origin",
     redirect: "error",
     signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
   }).catch(() => { throw new PreviewRequestError("Couldn’t reach the local preview workspace."); });

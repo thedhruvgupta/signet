@@ -17,6 +17,12 @@ type FileMatch = {
   comparedFrames: number;
 };
 
+type RecordingContext = {
+  referenceFile: Pick<File, "name" | "size">;
+  clipFile: Pick<File, "name" | "size">;
+  source?: { url: string; lookupUrl?: string; platform: string; title?: string; author?: string; retrievedAt?: string; evidenceType: string };
+};
+
 function readResult(value: unknown): FileMatch {
   if (!value || typeof value !== "object") throw new Error("Signet didn’t return a recording result.");
   const result = value as Partial<FileMatch>;
@@ -34,25 +40,23 @@ export function RecordingScreen({ job }: { job: Job }) {
   const [sourceTitle, setSourceTitle] = useState("");
   const [sourceAuthor, setSourceAuthor] = useState("");
   const [copy, setCopy] = useState<{ url: string; message: string }>();
-  const { load, run, reset } = useRequest<FileMatch>();
+  const { load, run, reset } = useRequest<{ answer: FileMatch; context: RecordingContext }>();
   const metadata = useRequest<Awaited<ReturnType<typeof lookupEvidence>>>();
-  const result = load.status === "ready" ? load.value : undefined;
+  const saved = load.status === "ready" ? load.value : undefined;
+  const result = saved?.answer;
   const matched = result?.status === "match";
   const link = parseHttpsLink(sourceLink);
   const provider = link && publicPlatformSource(link);
   const platformDetails = metadata.load.status === "ready" ? metadata.load.value : undefined;
-  const source = platformDetails ? { ...platformDetails, evidenceType: "platform-metadata" } : link && {
-    url: provider?.url ?? link.href,
-    platform: provider?.platform ?? link.hostname,
-    title: sourceTitle.trim() || undefined,
-    author: sourceAuthor.trim() || undefined,
-    evidenceType: "user-supplied",
+  const source = link && {
+    url: link.href,
+    lookupUrl: platformDetails?.url,
+    platform: platformDetails?.platform ?? provider?.platform ?? link.hostname,
+    title: platformDetails?.title ?? (sourceTitle.trim() || undefined),
+    author: platformDetails?.author ?? (sourceAuthor.trim() || undefined),
+    retrievedAt: platformDetails?.retrievedAt,
+    evidenceType: platformDetails ? "platform-metadata" : "user-supplied",
   };
-  const context = reference && clip ? {
-    referenceFile: { name: reference.name, size: reference.size },
-    clipFile: { name: clip.name, size: clip.size },
-    source,
-  } : undefined;
 
   async function copyLink(url: string) {
     try {
@@ -67,6 +71,11 @@ export function RecordingScreen({ job }: { job: Job }) {
     event.preventDefault();
     if (!reference || !clip) return;
 
+    const context = {
+      referenceFile: { name: reference.name, size: reference.size },
+      clipFile: { name: clip.name, size: clip.size },
+      source,
+    };
     void run(async signal => {
       const referenceFrames = await extractAudioFingerprint(reference, "reference");
       signal.throwIfAborted();
@@ -74,7 +83,7 @@ export function RecordingScreen({ job }: { job: Job }) {
       signal.throwIfAborted();
       const response = await runJob(job.id, { referenceFrames, clipFrames }, signal);
       if (!response.match) throw new Error("The reference and Fog results disagreed.");
-      return readResult(response.sealed);
+      return { answer: readResult(response.sealed), context };
     });
   }
 
@@ -82,7 +91,7 @@ export function RecordingScreen({ job }: { job: Job }) {
     <CheckLayout question="Does this clip match my recording?"
       description="Choose local audio or MP4 files you have permission to use. Pick audio at least 3 seconds long and keep the clip under 45 seconds."
       dataNote="The files stay in your browser. The local Signet service receives numeric fingerprints and can use Fog to compare them."
-      action="Compare recordings" onSubmit={submit} isDisabled={!reference || !clip}
+      action="Compare recordings" onSubmit={submit} isDisabled={!reference || !clip || metadata.load.status === "loading"}
       load={load} answer={result && (matched ? "Recording match found" : "No reliable match found")}
       errorMessage={load.status === "error" ? load.message : undefined}
       detail={result && <>
@@ -90,9 +99,9 @@ export function RecordingScreen({ job }: { job: Job }) {
         {result.comparedFrames > 0 && <p>{result.matchingFrames} of {result.comparedFrames} compared frames matched.</p>}
         <p>{matched ? "This result supports a recording match. Review the clip and confirm the rights before filing a claim."
           : "Try a longer clean excerpt of the same mix. Silence, heavy edits, or a speed change can prevent a match."}</p>
-        {source && <p>Source link in report {source.title ? `for ${source.title}` : `from ${source.platform}`}.</p>}
+        {saved?.context.source && <p>Report includes the source you supplied {saved.context.source.title ? `for ${saved.context.source.title}` : `from ${saved.context.source.platform}`}.</p>}
         {load.status === "ready" && <ResultDownload id={job.id} title="Recording comparison" result={result}
-          execution={load.execution} context={context} />}
+          execution={load.execution} context={load.value.context} />}
       </>}>
       <fieldset className="case-fields" disabled={load.status === "loading"}>
         <div className="field">
@@ -119,16 +128,17 @@ export function RecordingScreen({ job }: { job: Job }) {
                   setSourceAuthor("");
                   setCopy(undefined);
                   metadata.reset();
+                  reset();
                 }} />
               <p className="text-sm" id="recording-source-help">{sourceLink.trim() && !link
                 ? "Enter a public link that starts with https://."
-                : "Add the page where you found the clip. The download includes the link and any details you add."}</p>
+                : "Add the page where you found the clip before comparing. The report records the link you supply."}</p>
             </div>
             {source && <>
               <div className="flex flex-wrap gap-2">
                 {provider && <Button className="case-export" variant="secondary" size="sm" type="button"
                   isDisabled={metadata.load.status === "loading"}
-                  onPress={() => void metadata.run(signal => lookupEvidence(provider, signal))}>
+                  onPress={() => { reset(); void metadata.run(signal => lookupEvidence(provider, signal)); }}>
                   Look up {provider.platform} details
                 </Button>}
                 <Button className="case-export" variant="secondary" size="sm" type="button"
@@ -145,12 +155,12 @@ export function RecordingScreen({ job }: { job: Job }) {
                 <div className="field">
                   <Label htmlFor="recording-source-title">Page title (optional)</Label>
                   <input className="openui-input px-3" id="recording-source-title" value={sourceTitle} maxLength={500}
-                    onChange={event => setSourceTitle(event.target.value)} />
+                    onChange={event => { setSourceTitle(event.target.value); reset(); }} />
                 </div>
                 <div className="field">
                   <Label htmlFor="recording-source-author">Creator (optional)</Label>
                   <input className="openui-input px-3" id="recording-source-author" value={sourceAuthor} maxLength={200}
-                    onChange={event => setSourceAuthor(event.target.value)} />
+                    onChange={event => { setSourceAuthor(event.target.value); reset(); }} />
                 </div>
               </>}
             </>}

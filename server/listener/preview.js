@@ -188,7 +188,7 @@ async function updatePreview(action) {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(action === 'finish' ? { token, session: preview?.session } : { token }),
     });
     const data = await response.json();
     if (!response.ok) {

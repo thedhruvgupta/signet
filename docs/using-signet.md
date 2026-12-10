@@ -7,6 +7,16 @@
 
 Use your own data on a trusted workstation. [Workspace setup](local-workspace.md) · [Privacy boundary](threat-model.md)
 
+## Send a private album preview
+
+Open **Album previews**, create an album, and upload the tracks in order. Give each recipient a link with a listen limit and an expiration date. A reviewer uses one listen when they start a session. They can play the album in that browser for up to two hours, or until the link expires. You can revoke a link from the album page. Listeners can still record playback. [Set up local or remote listening](album-previews.md)
+
+## Save an upload comparison
+
+In **Is this upload mine?**, choose your original and a clean local clip you have permission to use. To keep a record of where you found it, add a public HTTPS link under **Source link (optional)**. Use **Look up YouTube details** or **Look up SoundCloud details** for a supported page, or enter the title and creator yourself. Run **Compare recordings**, then select **Download result** to save the source details with the result.
+
+Run a lookup for each link you want to check. Handle account sync, ongoing monitoring, and takedown submissions through your own platform tools.
+
 ## The checks
 
 ### Protect the record
@@ -16,7 +26,7 @@ Use your own data on a trusted workstation. [Workspace setup](local-workspace.md
 - **Is my sample in this beat?** Compare a beat with an isolated part, such as a bass line, to see whether the part shows up in the beat.
 - **How close are these two songs?** Compare two songs and get a similarity score from 0 to 100 based on the musical details you supply.
 - **Is my music in their model?** Check which of your master recording IDs appear on a supplied list of recordings used for training.
-- **Is this shirt a bootleg?** Enter fingerprints for a listing photo and the official design. The similarity check helps flag a listing for review.
+- **Is this shirt a bootleg?** Choose the official artwork and a listing photo cropped to the same part of the print. Use **Compare images** to check visual similarity, then review the seller and rights before reporting a listing. Both images stay in your browser.
 - **Can they use this?** Compare the submitted license IDs. Check the signed agreement for the scope of any permission.
 
 ### Money
@@ -41,18 +51,18 @@ Use your own data on a trusted workstation. [Workspace setup](local-workspace.md
 
 ### On the road
 
-- **What did we play?** Compare the setlist with the list of songs on the venue recording to see which songs you played.
-- **What actually aired?** Compare the episode’s cue list with your licensed cues to see which licensed music aired.
-- **What do we get for the show?** Work out the artist’s cut from the show’s gross, guaranteed fee, and agreed percentage.
+- **What did we play?** Compare the planned setlist with the songs you performed. Review matches, missing songs, and additions.
+- **What actually aired?** Compare your license with the broadcaster’s cue sheet, the list of songs used in the episode. Signet lists the licensed cues present on both lists.
+- **What do we get for the show?** Enter the gross receipts, guarantee, and artist’s percentage. Choose gross receipts or net after agreed expenses for the percentage calculation. Signet takes the larger of the guarantee and the percentage amount, then subtracts any advance you already paid.
 - **Does this date break the clause?** Check whether a prior booking’s exclusivity terms block a proposed city and date.
 - **Can we hold these dates?** Check whether an artist has a conflict on any of the festival’s proposed dates.
+
+For a setlist or cue-sheet check, paste one title or ID per line, or import a CSV with an `id` or `title` column. Use the same identifiers in both lists.
+
+Say the show took in $30,000, the signed deal allows $5,000 in expenses, and the artist gets a $5,000 guarantee or 25% of net, whichever is higher. The percentage comes to $6,250. After a $2,000 advance, the promoter owes $4,250.
 
 ## Copy marks
 
 Give each listener, streaming service, or pressing plant a different mark. If a copy leaks, its mark points back to who received it.
 
 Open **Copy marks**, pick a recipient type, and press **Generate copy ID**. Record who gets each mark ID. This demo issues the ID. To trace a leak, you need to put the mark in the copy and be able to read it back.
-
-## What Signet does not do
-
-A person who is already allowed to hear the song can still record it.

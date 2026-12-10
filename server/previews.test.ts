@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import type { Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { createApi } from './index.ts';
-import { createPreviewListener, type PreviewWorkspace } from './previews.ts';
+import { createPreviewListener, openPreviews, type PreviewWorkspace } from './previews.ts';
 import { PreviewStore } from './previews-store.ts';
 
 async function bind(server: Server) {
@@ -133,7 +133,7 @@ test('upload, redeem, stream, end, expire, and revoke a private album using both
   const otherTrack = store.addTrack(other.id, '0f89e66e-8666-4fa8-bae1-3d2792627cee', 'Other');
   assert.equal((await fetch(publicUrl + `/media/${invite.id}/${otherTrack.id}`, { headers: { Cookie: active } })).status, 403);
 
-  const finish = await post(publicUrl, '/preview/finish', { token }, { Origin: publicUrl, Cookie: active });
+  const finish = await post(publicUrl, '/preview/finish', { token, session: started.session }, { Origin: publicUrl, Cookie: active });
   assert.equal(finish.status, 200);
   assert.equal((await start(active)).status, 410);
   assert.equal((await fetch(media, { headers: { Cookie: active } })).status, 403);
@@ -143,9 +143,19 @@ test('upload, redeem, stream, end, expire, and revoke a private album using both
   const nextView = await post(publicUrl, '/preview/view', nextBody, { Origin: publicUrl });
   const nextCookie = nextView.headers.get('Set-Cookie')?.split(';')[0];
   assert(nextCookie);
-  assert.equal((await post(publicUrl, '/preview/start', nextBody, { Origin: publicUrl, Cookie: nextCookie })).status, 200);
-  now += 60_001;
+  const nextHeaders = { Origin: publicUrl, Cookie: nextCookie };
+  const opened = await post(publicUrl, '/preview/start', nextBody, nextHeaders);
+  assert.equal(opened.status, 200);
+  const { session } = await opened.json();
+  assert.equal((await post(publicUrl, '/preview/finish', { ...nextBody, session }, nextHeaders)).status, 200);
+  const reopened = await post(publicUrl, '/preview/start', nextBody, nextHeaders);
+  assert.equal(reopened.status, 200);
+  assert.notEqual((await reopened.json()).session, session);
+  assert.equal((await post(publicUrl, '/preview/finish', { ...nextBody, session }, nextHeaders)).status, 409);
   const nextMedia = publicUrl + `/media/${next.id}/${track.id}`;
+  const currentStream = await fetch(nextMedia, { method: 'HEAD', headers: { Cookie: nextCookie } });
+  assert.equal(currentStream.status, 200);
+  now += 60_001;
   assert.equal((await fetch(nextMedia, { headers: { Cookie: nextCookie } })).status, 403);
   now -= 60_001;
   const revoke = await fetch(local + `/api/previews/invites/${next.id}`, { method: 'DELETE' });
@@ -154,4 +164,33 @@ test('upload, redeem, stream, end, expire, and revoke a private album using both
   assert.equal((await fetch(nextMedia, { headers: { Cookie: nextCookie } })).status, 403);
   assert.equal((await fetch(local + albumPath, { method: 'DELETE' })).status, 200);
   assert(!(await readdir(directory)).some(name => name.endsWith('.mp3')));
+});
+
+test('startup retries queued removal of private playback copies', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'signet-preview-cleanup-'));
+  const settings = { directory, port: 8790, origin: new URL('http://127.0.0.1:8790') };
+  const id = '08997d24-d06b-4be6-964c-c3c97a331207';
+  const path = join(directory, `${id}.mp3`);
+  try {
+    const initial = openPreviews(settings).store;
+    const album = initial.createAlbum('Deleted record', 'Artist');
+    initial.addTrack(album.id, id, 'Track');
+    await mkdir(path);
+    initial.removeAlbum(album.id);
+    initial.close();
+
+    const retry = openPreviews(settings).store;
+    assert.deepEqual(retry.list(), []);
+    assert.deepEqual(retry.cleanupDue(), [id]);
+    retry.close();
+
+    await rm(path, { recursive: true });
+    await writeFile(path, 'temporary preview fixture');
+    const reopened = openPreviews(settings).store;
+    assert.deepEqual(reopened.cleanupDue(), []);
+    assert(!(await readdir(directory)).includes(`${id}.mp3`));
+    reopened.close();
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

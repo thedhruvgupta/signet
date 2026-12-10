@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createReadStream, createWriteStream, rmSync } from 'node:fs';
 import { chmod, mkdtemp, open, readFile, rename, rm, stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { homedir } from 'node:os';
@@ -14,6 +14,7 @@ const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const secret = '[A-Za-z0-9_-]{43}';
 const tokenPattern = new RegExp(`^(${uuid})\\.(${secret})$`);
 const devicePattern = new RegExp(`^${secret}$`);
+const sessionPattern = /^[0-9a-f]{32}$/;
 const albumRoute = new RegExp(`^/api/previews/albums/(${uuid})(?:/(tracks|invites))?$`);
 const inviteRoute = new RegExp(`^/api/previews/invites/(${uuid})$`);
 const mediaRoute = new RegExp(`^/media/(${uuid})/(${uuid})$`);
@@ -126,18 +127,36 @@ async function upload(workspace: PreviewWorkspace, request: IncomingMessage, res
     }
     signal.throwIfAborted();
     await chmod(output, 0o600);
+    // After an interrupted file install, another start can remove the orphan without touching a live upload.
+    workspace.store.queueCleanup(id, 5 * 60_000);
     await rename(output, destination);
     try {
       const track = workspace.store.addTrack(albumId, id, title);
       installed = true;
       return track;
     } finally {
-      if (!installed) await rm(destination, { force: true });
+      if (!installed) {
+        workspace.store.queueCleanup(id);
+        clearPreviewCopies(workspace.store, [id]);
+      }
     }
   } finally {
     try { if (staging) await rm(staging, { recursive: true, force: true }); }
     finally { workspace.busy = false; }
   }
+}
+
+function clearPreviewCopies(store: PreviewStore, ids = store.cleanupDue()) {
+  let allRemoved = true;
+  for (const id of ids) {
+    try {
+      rmSync(join(store.directory, `${id}.mp3`), { force: true });
+      store.clearCleanup(id);
+    } catch {
+      allRemoved = false;
+    }
+  }
+  return allRemoved;
 }
 
 export async function servePreviewAdmin(workspace: PreviewWorkspace | undefined, request: IncomingMessage,
@@ -147,6 +166,7 @@ export async function servePreviewAdmin(workspace: PreviewWorkspace | undefined,
   const album = albumRoute.exec(path);
   const invite = inviteRoute.exec(path);
   if (request.method === 'GET' && path === '/api/previews/list') {
+    clearPreviewCopies(workspace.store);
     send(response, 200, { albums: workspace.store.list(), remote: workspace.origin.protocol === 'https:' });
   } else if (request.method === 'POST' && path === '/api/previews/albums') {
     const body = await json(request) as Record<string, unknown> | null;
@@ -165,7 +185,9 @@ export async function servePreviewAdmin(workspace: PreviewWorkspace | undefined,
     send(response, 200, {});
   } else if (request.method === 'DELETE' && album && !album[2]) {
     const tracks = workspace.store.removeAlbum(album[1]);
-    await Promise.all(tracks.map(id => rm(join(workspace.store.directory, `${id}.mp3`), { force: true })));
+    if (!clearPreviewCopies(workspace.store, tracks)) {
+      throw new InputError('Album access ended. Some playback copies are queued for removal when the workspace can reach storage.', 503);
+    }
     send(response, 200, {});
   } else {
     throw new InputError('Unknown preview action.', 404);
@@ -192,11 +214,12 @@ async function inviteToken(request: IncomingMessage) {
     text += chunk.toString();
     if (text.length > 2048) throw new InputError('Preview request is too large.', 413);
   }
-  let token: unknown;
-  try { token = JSON.parse(text)?.token; } catch { /* invalid request */ }
+  let body: { token?: unknown; session?: unknown } | null = null;
+  try { body = JSON.parse(text); } catch { /* invalid request */ }
+  const token = body?.token;
   const match = typeof token === 'string' && tokenPattern.exec(token);
   if (!match) throw new InputError('This preview link is invalid.', 404);
-  return { token: match[0], inviteId: match[1] };
+  return { token: match[0], inviteId: match[1], session: body?.session };
 }
 
 function range(header: string | undefined, size: number): [number, number] | undefined {
@@ -256,7 +279,7 @@ async function serveListener(workspace: PreviewWorkspace, request: IncomingMessa
       throw new InputError('Unknown listener page.', 404);
     }
     if (request.headers.origin !== workspace.origin.origin) throw new InputError('Open the preview link in your browser.', 403);
-    const { token, inviteId } = await inviteToken(request);
+    const { token, inviteId, session } = await inviteToken(request);
     const existing = deviceCookie(request, inviteId);
     if (path === '/preview/view') {
       const device = existing || randomBytes(32).toString('base64url');
@@ -268,8 +291,8 @@ async function serveListener(workspace: PreviewWorkspace, request: IncomingMessa
       if (!existing) throw new InputError('Open the preview link and enable first-party cookies.', 403);
       if (path === '/preview/start') send(response, 200, workspace.store.start(token, fingerprint(existing)));
       else {
-        workspace.store.finish(token, fingerprint(existing));
-        send(response, 200, workspace.store.inspect(token, fingerprint(existing)));
+        if (typeof session !== 'string' || !sessionPattern.test(session)) throw new InputError('Check the link again before ending this listen.', 409);
+        send(response, 200, workspace.store.finish(token, fingerprint(existing), session));
       }
     }
   } catch (error) {
@@ -285,5 +308,7 @@ export function createPreviewListener(workspace: PreviewWorkspace) {
 }
 
 export function openPreviews(settings: NonNullable<ReturnType<typeof previewSettings>>): PreviewWorkspace {
-  return { store: new PreviewStore(settings.directory), origin: settings.origin, busy: false };
+  const store = new PreviewStore(settings.directory);
+  clearPreviewCopies(store);
+  return { store, origin: settings.origin, busy: false };
 }

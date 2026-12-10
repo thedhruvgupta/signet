@@ -2,15 +2,23 @@
   <img src="docs/brand/signet-banner.png" alt="Signet. Recording and royalty checks." width="100%">
 </h1>
 
-Someone posts a clip that sounds like your song. A distributor pays you less than you expected. Signet helps you check both, using the recordings and numbers you give it. The app runs on your computer.
+Send an album to a reviewer, check whether an upload matches your recording, or work out what the promoter still owes the artist. Signet runs on your computer and works with the files and numbers you give it.
 
 ![Signet’s Rights desk with search, category filters, and available checks](docs/screenshots/rights-desk.png)
+
+## Send an album preview
+
+An editor needs to hear your new album before release. Open **Album previews**, create the album, and upload the tracks in order. Give the editor a link with three listening sessions that expires in seven days. You can revoke the link from the album page.
+
+Listeners hear 128 kbps MP3 previews with the original file tags removed. They can still record playback. Test a link on your own computer first. To send one outside your machine, set up an HTTPS address that forwards only to the listener service. [Set up album previews](docs/album-previews.md)
 
 ## Match a recording
 
 Open **Is this upload mine?** and choose **Your data**. Pick your original recording and a clean excerpt of the clip you found. WAV and MP3 both work. Your browser turns each file into a fingerprint, a short description of what it sounds like. If the fingerprints match, Signet tells you where the clip starts in the original so you know where to listen.
 
 We cut a nine-second MP3 from a cello performance and ran it through Signet. Signet found the clip 17.184 seconds into the recording. [Source recording](https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg)
+
+Open **Source link (optional)** to attach the public page to your result. Look up the public title and creator for a supported YouTube or SoundCloud link, or enter those details yourself for another HTTPS page. Use a local clip you have permission to compare. **Download result** saves the match and source details together.
 
 ![Signet’s recording comparison screen with evidence from matching audio frames](docs/screenshots/recording-match.png)
 
@@ -43,7 +51,7 @@ Open a group to find the question you’ll see in Signet and what you’ll need 
 | Is my sample in this beat? | You hear a familiar bass line in a new beat. If you have measurements for the beat and the bass line, check whether the bass pattern appears in the beat before asking about permission. |
 | How close are these two songs? | Two songs sound alike. Compare measurements you’ve collected from both and get a score out of 100. Use it to decide whether to ask someone to listen more closely. |
 | Is my music in their model? | An AI company gives you a list of recordings it trained on. Compare its list with your recording IDs to see which ones appear in both. |
-| Is this shirt a bootleg? | You spot a suspicious merch listing. Compare prepared image fingerprints for the listing and your official artwork to see if the similarities warrant a closer look. |
+| Is this shirt a bootleg? | You spot a suspicious merch listing. Give Signet your official artwork and a photo cropped to the same part of the print. Review the listing and seller if the artwork looks similar. |
 | Can they use this? | Someone wants to put your recording in a video. Check whether the license reference on the request matches yours, then read the signed terms to confirm the use is covered. |
 
 </details>
@@ -81,9 +89,9 @@ Open a group to find the question you’ll see in Signet and what you’ll need 
 
 | In Signet | When you’d use it |
 | --- | --- |
-| What did we play? | The band changed the set that night. Compare the planned song list with the song IDs logged from the show to see which planned songs were played. |
-| What actually aired? | A track was licensed for a TV episode and may have been cut. Compare the licensed track IDs with the broadcaster’s list to see which licensed tracks were used. |
-| What do we get for the show? | The artist gets $5,000 or 20% of ticket revenue, whichever is higher. Enter the revenue and deal terms to see which figure applies. |
+| What did we play? | The band swapped a song for a cover. Compare the planned and performed setlists to see what matched, what was skipped, and what was added. |
+| What actually aired? | The editor cut a track from the episode. Compare the licensed list with the broadcaster’s cue sheet to see which licensed tracks made it in. |
+| What do we get for the show? | Enter the guarantee, gross or net percentage terms, agreed expenses, and any advance already paid. Get the settlement and the remaining balance. |
 | Does this date break the clause? | An earlier booking restricts where the artist can play nearby. Check the new city and date against the list and dates in the agreement. |
 | Can we hold these dates? | A festival sends two options. Compare them with the artist’s existing holds to see which dates have a conflict before you reply. |
 
@@ -100,14 +108,14 @@ Use **Copy marks** to get an ID for a copy going to a listener, streaming servic
 
 ## Run Signet
 
-Use Node.js 22.18 or later.
+Use Node.js 22.18 or later. Install a current FFmpeg build to prepare album previews. [FFmpeg downloads](https://ffmpeg.org/download.html)
 
 ```sh
 git clone https://github.com/thedhruvgupta/signet.git
 cd signet
 npm --prefix web ci
 npm --prefix web run build
-SIGNET_SERVE_WEB=1 npm start
+SIGNET_SERVE_WEB=1 SIGNET_PREVIEW_PORT=8790 npm start
 ```
 
 Open `http://[::1]:8787/` in your browser. Choose **Your data** for a blank form or **Try a sample** to see what a result looks like before entering your own data. [Local setup guide](docs/local-workspace.md)

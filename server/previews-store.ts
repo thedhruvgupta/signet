@@ -26,6 +26,7 @@ type ListeningRow = Pick<InviteRow, 'id' | 'remaining' | 'expiresAt' | 'revoked'
   secretHash: Uint8Array;
   activeDevice: string | null;
   activeUntil: number | null;
+  activeSession: string | null;
 };
 
 function hashSecret(secret: string) {
@@ -62,7 +63,8 @@ export class PreviewStore {
 
     this.db = new DatabaseSync(path, { enableForeignKeyConstraints: true, timeout: 3000 });
     try {
-      this.transaction(() => this.db.exec(`
+      this.transaction(() => {
+        this.db.exec(`
         CREATE TABLE IF NOT EXISTS albums (
           id TEXT PRIMARY KEY,
           title TEXT NOT NULL,
@@ -85,10 +87,22 @@ export class PreviewStore {
           revoked INTEGER NOT NULL DEFAULT 0 CHECK (revoked IN (0, 1)),
           active_device TEXT,
           active_until INTEGER CHECK (active_until <= expires_at),
+          active_session TEXT,
           CHECK ((active_device IS NULL) = (active_until IS NULL))
         ) STRICT;
         CREATE INDEX IF NOT EXISTS invites_album ON invites(album_id);
-      `));
+        CREATE TABLE IF NOT EXISTS media_cleanup (
+          id TEXT PRIMARY KEY,
+          due_at INTEGER NOT NULL
+        ) STRICT;
+        `);
+        if (!this.db.prepare('PRAGMA table_info(invites)').all().some(column => column.name === 'active_session')) {
+          this.db.exec(`
+            ALTER TABLE invites ADD COLUMN active_session TEXT;
+            UPDATE invites SET active_session = lower(hex(randomblob(16))) WHERE active_device IS NOT NULL;
+          `);
+        }
+      });
     } catch (error) {
       this.db.close();
       throw error;
@@ -126,6 +140,7 @@ export class PreviewStore {
       // The upload preflight might have run before another request issued an invite.
       this.assertUploadable(albumId);
       this.db.prepare('INSERT INTO tracks (id, album_id, title) VALUES (?, ?, ?)').run(track.id, albumId, track.title);
+      this.clearCleanup(track.id);
       return track;
     });
   }
@@ -152,7 +167,7 @@ export class PreviewStore {
 
   revoke(inviteId: string) {
     const result = this.db.prepare(`
-      UPDATE invites SET revoked = 1, active_device = NULL, active_until = NULL WHERE id = ?
+      UPDATE invites SET revoked = 1, active_device = NULL, active_until = NULL, active_session = NULL WHERE id = ?
     `).run(inviteId);
     if (result.changes === 0) throw new InputError('Link not found', 404);
   }
@@ -163,8 +178,25 @@ export class PreviewStore {
       if (this.db.prepare('DELETE FROM albums WHERE id = ?').run(albumId).changes === 0) {
         throw new InputError('Album not found', 404);
       }
+      for (const id of trackIds) this.queueCleanup(id);
       return trackIds;
     });
+  }
+
+  queueCleanup(id: string, delayMs = 0) {
+    this.db.prepare(`
+      INSERT INTO media_cleanup (id, due_at) VALUES (?, ?)
+      ON CONFLICT(id) DO UPDATE SET due_at = min(media_cleanup.due_at, excluded.due_at)
+    `).run(id, this.now() + delayMs);
+  }
+
+  cleanupDue() {
+    const pending = this.db.prepare('SELECT id FROM media_cleanup WHERE due_at <= ?').all(this.now());
+    return pending.map(row => String(row.id));
+  }
+
+  clearCleanup(id: string) {
+    this.db.prepare('DELETE FROM media_cleanup WHERE id = ?').run(id);
   }
 
   inspect(token: string, deviceHash: string) {
@@ -185,19 +217,28 @@ export class PreviewStore {
 
       invite.activeUntil = Math.min(now + maxSessionMs, invite.expiresAt);
       invite.activeDevice = deviceHash;
+      invite.activeSession = randomBytes(16).toString('hex');
       invite.remaining -= 1;
       this.db.prepare(`
-        UPDATE invites SET remaining = ?, active_device = ?, active_until = ? WHERE id = ?
-      `).run(invite.remaining, deviceHash, invite.activeUntil, invite.id);
+        UPDATE invites SET remaining = ?, active_device = ?, active_until = ?, active_session = ? WHERE id = ?
+      `).run(invite.remaining, deviceHash, invite.activeUntil, invite.activeSession, invite.id);
       return this.listeningView(invite, deviceHash, now);
     });
   }
 
-  finish(token: string, deviceHash: string) {
-    const invite = this.findInvite(token, this.now());
-    this.db.prepare(`
-      UPDATE invites SET active_device = NULL, active_until = NULL WHERE id = ? AND active_device = ?
-    `).run(invite.id, deviceHash);
+  finish(token: string, deviceHash: string, session: string) {
+    return this.transaction(() => {
+      const now = this.now();
+      const invite = this.findInvite(token, now);
+      if (invite.activeDevice === deviceHash && invite.activeUntil !== null && invite.activeUntil > now) {
+        if (invite.activeSession !== session) throw new InputError('A newer listen is active. Check the link again.', 409);
+        this.db.prepare(`
+          UPDATE invites SET active_device = NULL, active_until = NULL, active_session = NULL WHERE id = ?
+        `).run(invite.id);
+        invite.activeDevice = invite.activeUntil = invite.activeSession = null;
+      }
+      return this.listeningView(invite, deviceHash, now);
+    });
   }
 
   authorizedTrack(inviteId: string, deviceHash: string, trackId: string): true {
@@ -235,7 +276,8 @@ export class PreviewStore {
     if (!match) throw new InputError('Link not found', 404);
     const invite = this.db.prepare(`
       SELECT invites.id, album_id AS albumId, title, artist, secret_hash AS secretHash,
-        remaining, expires_at AS expiresAt, revoked, active_device AS activeDevice, active_until AS activeUntil
+        remaining, expires_at AS expiresAt, revoked, active_device AS activeDevice, active_until AS activeUntil,
+        active_session AS activeSession
       FROM invites JOIN albums ON albums.id = invites.album_id WHERE invites.id = ?
     `).get(match[1]) as ListeningRow | undefined;
     if (!invite || !timingSafeEqual(invite.secretHash, hashSecret(match[2]))) {
@@ -246,11 +288,13 @@ export class PreviewStore {
   }
 
   private listeningView(invite: ListeningRow, deviceHash: string, now: number) {
-    const { id, title, artist, expiresAt, remaining, activeDevice, activeUntil } = invite;
+    const { id, title, artist, expiresAt, remaining, activeDevice, activeUntil, activeSession } = invite;
+    const active = activeDevice === deviceHash && activeUntil !== null && activeUntil > now;
     return {
       id, title, artist, expiresAt, remaining,
       tracks: this.tracks(invite.albumId),
-      activeUntil: activeDevice === deviceHash && activeUntil !== null && activeUntil > now ? activeUntil : null,
+      activeUntil: active ? activeUntil : null,
+      session: active ? activeSession : null,
     };
   }
 

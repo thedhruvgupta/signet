@@ -10,7 +10,7 @@ const useCases: Record<CheckId, string> = {
   samples: "A publisher hears a familiar drum break in a new beat. Compare the isolated part with the beat to decide whether to contact the producer about clearance.",
   lawsuit: "Two tracks are in dispute. A musicologist can use the score to decide which comparisons warrant a listening review.",
   "ai-training": "If a model provider supplies a training inventory, check it against your master list. Use overlapping IDs to ask about specific recordings.",
-  "bootleg-merch": "Use this when tour merch appears on an unfamiliar storefront. A close design match gives the merch team a listing to investigate.",
+  "bootleg-merch": "Tour merch appears on an unfamiliar storefront. In Your data, choose the official artwork and a listing photo cropped to the same part of the print, then press Compare images. A close match gives the merch team a listing to investigate.",
   "permission-check": "Before sending an edit to production, a coordinator can check whether the proposed use appears under the recorded license.",
   royalties: "At the end of a reporting period, apply the agreed shares and rates to the reported sales or plays. Use the breakdown to draft the payment statement.",
   "royalty-audit": "Use this when a distributor payment looks low. Compare the statement against usage and rates on file, then use any shortfall to frame a question for the distributor.",
@@ -26,9 +26,9 @@ const useCases: Record<CheckId, string> = {
   "session-proof": "A player wants to know whether their recorded part made the final edit. Compare its fingerprint with the parts included in that master.",
   "sealed-ghost": "Writers may agree to keep a contribution confidential except during a dispute. This example shows what a credits administrator would see at each stage.",
   "ar-pass": "An A&R team reviewing many demos can apply a consistent cutoff. The result helps route higher-scoring demos to a human reviewer.",
-  "live-debut": "The band drops a song and adds an encore. Cross-check the planned setlist with the venue’s performance record before submitting the set report.",
-  "what-aired": "A licensed cue may be cut from the final episode. Compare the aired cue list with the licenses to see which placements a publisher should follow up on.",
-  "tour-settlement": "At the end of the show, compare the promoter’s gross and the artist’s deal terms before agreeing the final settlement.",
+  "live-debut": "The band drops a song and adds an encore. In Your data, compare the planned and performed lists to see matches, missing songs, and additions. Paste one title or ID per line or import CSV files with an id or title column.",
+  "what-aired": "A licensed cue may be cut from the final episode. In Your data, compare the licensed and aired cue lists. Paste one title or ID per line or import CSV files with an id or title column. The result lists cues found in both.",
+  "tour-settlement": "In Your data, enter gross receipts, a guarantee, and the artist’s percentage. Choose gross or net and add any agreed expenses and advance. Signet takes the larger of the guarantee and percentage amount, then subtracts the advance.",
   "radius-clause": "An agent gets a second offer near an existing date. Check the city and date against the earlier booking’s exclusive window before confirming.",
   "secret-lineup": "A festival proposes two dates for the same act. Check the proposed holds before sharing a draft lineup or promising an appearance.",
 };
@@ -145,7 +145,7 @@ export function DocsScreen() {
     <article className="docs-guide">
       <header className="page-heading">
         <h1 id="page-title" tabIndex={-1}>How to use Signet</h1>
-        <p>Learn what each check needs, how to run it on your data, and how to interpret the answer.</p>
+        <p>Share a listening link, compare files, or check your numbers.</p>
       </header>
 
       <Card className="desk-card docs-steps">
@@ -167,9 +167,17 @@ export function DocsScreen() {
 
       <div className="docs-support">
         <Card className="desk-card docs-note">
+          <h2>Send an album preview</h2>
+          <p>Install a current FFmpeg build. When you start the local workspace, set <code>SIGNET_PREVIEW_PORT=8790</code>. Create an album and add tracks in listening order. Signet gives listeners MP3 previews with source tags removed.</p>
+          <p>Set 1 to 100 listens and an expiration of 1 to 30 days. Each listen lasts up to two hours in one browser. Copy the link when you create it. Use <strong>Revoke</strong> to close it. Listeners can record playback.</p>
+          <p>To share remotely, set <code>SIGNET_PREVIEW_ORIGIN</code> to your HTTPS address and forward it only to the listener port.</p>
+          <Link href="#/previews">Open Album previews</Link>
+        </Card>
+        <Card className="desk-card docs-note">
           <h2>Compare an upload with your recording</h2>
-          <p>Choose the mix you want to check and a clean excerpt of the upload. Use the same playback speed and leave out intros or commentary if you can.</p>
-          <p>Signet looks for matching audio frames in order. A match gives you a point in the reference to inspect. It does not establish ownership or tell you who uploaded the copy.</p>
+          <p>Choose your mix and a clean local excerpt you have permission to use. Use the same playback speed and trim intros or commentary when possible.</p>
+          <p>Under <strong>Source link (optional)</strong>, look up a supported YouTube or SoundCloud page’s public title and creator, or enter details for another HTTPS page. <strong>Download result</strong> saves the source details with the comparison.</p>
+          <p>A match gives you a point in the reference to inspect. Verify the rights and who posted the clip before filing a claim through the platform.</p>
           <Link href="#/jobs/takedown">Compare audio files</Link>
         </Card>
         <Card className="desk-card docs-note">

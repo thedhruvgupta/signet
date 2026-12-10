@@ -123,7 +123,7 @@ export function verdict(id: string, value: unknown): Spoken {
     case "unclaimed-money":
       return { headline: `${money(value)} is this writer’s.`, detail: "The rest of the pool stayed at the society." };
     case "live-debut":
-      return { headline: names(value) === "nothing" ? "None of the setlist was on the board tape." : `Played that night: ${names(value)}.`, detail: "The board tape stayed at the venue." };
+      return { headline: names(value) === "nothing" ? "The supplied song lists have no matches." : `On both song lists: ${names(value)}.`, detail: "Check the venue’s report before filing the setlist." };
     case "catalog-loan":
       return { headline: `The loan offer is ${money(value)}.`, detail: "The bank did not receive the masters." };
     case "stream-fraud":
@@ -131,9 +131,9 @@ export function verdict(id: string, value: unknown): Spoken {
         ? { headline: "These plays look like a bot.", detail: "Hold the payout until the distributor explains them." }
         : { headline: "These plays look human.", detail: "Nothing in this pattern trips the fraud bar." };
     case "what-aired":
-      return { headline: names(value) === "nothing" ? "None of the licensed cues aired." : `Actually aired: ${names(value)}.`, detail: "Pay from this list, not from the cue sheet alone." };
+      return { headline: names(value) === "nothing" ? "The supplied cue lists have no matches." : `On both cue lists: ${names(value)}.`, detail: "Review the matches against the broadcaster’s records." };
     case "tour-settlement":
-      return { headline: `The artist is owed ${money(value)}.`, detail: "The full settlement sheet stayed with the promoter." };
+      return { headline: `The calculated artist payment is ${money(value)}.`, detail: "This uses the gross, guarantee, and percentage you entered." };
     case "radius-clause":
       return value === "blocked"
         ? { headline: "This date is inside the radius.", detail: "Do not book it." }
