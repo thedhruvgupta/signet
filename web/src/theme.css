@@ -1,0 +1,149 @@
+/* Hallmark · scope: app screen · theme: Signet · modes: light+dark */
+/* Warm charcoal surfaces, muted rose controls, and an off-white script wordmark. */
+
+:root {
+  --theme-toggle-rule: #8e7e74;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #1b1517;
+  --panel: #251d20;
+  --inset: #20181b;
+  --hover: #302528;
+  --ink: #f6ebe6;
+  --muted: #c8b5b2;
+  --rule: #4d3a40;
+  --input-rule: #8a747a;
+  --accent: #e6aab1;
+  --accent-hover: #f2bec4;
+  --accent-ink: #31191f;
+  --accent-soft: #482a32;
+  --accent-soft-hover: #52303a;
+  --feature-surface: #66313e;
+  --feature-hover: #743b49;
+  --feature-rule: #a9717e;
+  --feature-ink: #f9e9e6;
+  --feature-muted: #eacbd0;
+  --theme-toggle-rule: var(--input-rule);
+  --switch-track-hover: #947e82;
+
+  /* HeroUI surfaces and the controls that sit on them. */
+  --surface: var(--panel);
+  --surface-secondary: var(--hover);
+  --surface-tertiary: var(--accent-soft);
+  --overlay: #33272b;
+  --default: var(--hover);
+  --default-foreground: var(--ink);
+  --segment: var(--overlay);
+  --segment-foreground: var(--ink);
+  --link: var(--accent);
+  --separator: var(--rule);
+  --scrollbar-thumb: var(--input-rule);
+  --field-background: var(--inset);
+  --field-hover: var(--hover);
+  --field-border-width: 1px;
+  --surface-shadow: inset 0 0 0 1px var(--rule);
+  --overlay-shadow: inset 0 0 0 1px var(--input-rule);
+  --field-shadow: none;
+
+  --warning: #f1b596;
+  --warning-foreground: var(--accent-ink);
+  --warning-soft-foreground: var(--warning);
+  --danger: #ffa59f;
+  --danger-foreground: var(--accent-ink);
+  --danger-soft-foreground: var(--danger);
+  --success: #a8d2a8;
+  --success-foreground: var(--paper);
+  --success-soft-foreground: var(--success);
+}
+
+:root[data-theme="dark"] .wordmark {
+  position: relative;
+}
+
+:root[data-theme="dark"] .wordmark img {
+  visibility: hidden;
+}
+
+:root[data-theme="dark"] .wordmark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--ink);
+  mask: url("./assets/signet-wordmark.png") center / contain no-repeat;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .site-nav .wordmark:focus-visible {
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .featured-check {
+  color: var(--feature-ink);
+  box-shadow: inset 0 0 0 1px var(--feature-rule);
+}
+
+:root[data-theme="dark"] .featured-check:is(:hover, :active) {
+  background-color: var(--feature-hover);
+}
+
+:root[data-theme="dark"] .check-switch {
+  --switch-control-bg: var(--input-rule);
+  --switch-control-bg-hover: var(--switch-track-hover);
+}
+
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--theme-toggle-rule);
+  border-radius: var(--radius-control);
+  background-color: var(--panel);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.theme-toggle[aria-pressed="true"] {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.theme-toggle:active {
+  background-color: var(--hover);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  .theme-toggle:hover {
+    background-color: var(--hover);
+    color: var(--ink);
+  }
+}
+
+.theme-toggle:is(:focus-visible, [data-focus-visible="true"]) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 32rem) {
+  .site-nav:has(> .theme-toggle) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .site-nav:has(> .theme-toggle) > .wordmark {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 24rem) {
+  .site-nav:has(> .theme-toggle) nav a > svg {
+    display: none;
+  }
+}

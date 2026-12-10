@@ -1,0 +1,46 @@
+/* Hallmark · v2.0.0 · scope: component · built: Signet */
+/* Show provenance below the answer without competing with the result. */
+.fog-receipt {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.fog-receipt-heading,
+.fog-receipt-ids {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.fog-receipt h3 {
+  color: var(--ink);
+}
+
+.fog-receipt-heading span {
+  font-variant-numeric: tabular-nums;
+}
+
+.fog-receipt ul {
+  min-width: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fog-receipt code {
+  font: 0.8rem/1.55 var(--mono);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.fog-receipt-ids button {
+  min-height: 44px;
+}
+
+.fog-receipt [role="status"]:empty {
+  position: absolute;
+}

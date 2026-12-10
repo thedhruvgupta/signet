@@ -1,0 +1,50 @@
+export const jobs = [
+  { id: 'takedown', title: 'Takedown', example: {
+    master: { id: 'original', fingerprint: [[0, 60], [1, 63], [3, 67], [4, 66]] },
+    bounces: [{ id: 'bounce-v2', fingerprint: [[0, 61], [1, 66], [3, 68], [4, 65]] }],
+    upload: [[10, 64], [10.8, 69], [12.4, 71], [13.2, 68]],
+  } },
+  { id: 'sync', title: 'Sync', example: {
+    brief: [5, 0], catalog: [{ id: 'track-a', vector: [4, 1], brands: ['rival'] }, { id: 'track-b', vector: [0, 5], brands: [] }],
+    brandBanList: ['rival'],
+  } },
+  { id: 'samples', title: 'Samples', example: { beat: [8, 1, 5, 2, 7], stem: [2, 10, 4] } },
+  { id: 'mastering', title: 'Mastering', example: { clip: [8, 5, 3], presets: [
+    { id: 'flat', gains: [0, 0, 0] }, { id: 'warm', gains: [-3, 0, 2] }, { id: 'bright', gains: [0, -2, -3] },
+  ] } },
+  { id: 'royalties', title: 'Royalties', example: {
+    units: 1000, people: [{ id: 'artist', percent: 75, rate: 0.008 }, { id: 'writer', percent: 25, rate: 0.008 }],
+  } },
+  { id: 'vault', title: 'Vault', example: {
+    query: ['synth'], heirMode: true,
+    catalog: [{ title: 'Night Ride', tags: ['Synth'], heirApprovals: [true, false, true] },
+      { title: 'After Hours', tags: ['synth'], heirApprovals: [false, true, false] }],
+  } },
+  { id: 'sealed-offer', title: 'Sealed Offer', example: { artistMinimum: 1275.33, labelMaximum: 1450.61 } },
+  { id: 'royalty-audit', title: 'Royalty Audit', example: { statementTotal: 2.99, streamCounts: [
+    { streams: 1000, rate: 0.001 }, { streams: 500, rate: 0.004 },
+  ] } },
+  { id: 'split-check', title: 'Split Check', example: { percents: [33.33, 33.33, 33.34] } },
+  { id: 'lawsuit', title: 'Lawsuit', example: { first: [3, 4], second: [0, 5] } },
+  { id: 'voice-clone', title: 'Voice Clone', example: { voiceprint: [5, 1], upload: [10, 2] } },
+  { id: 'ai-training', title: 'AI Training', example: { masterIds: ['m2', 'm1', 'm2'], trainingSetIds: ['m1', 'm2', 'm3'] } },
+  { id: 'unclaimed-money', title: 'Unclaimed Money', example: { writerSongIds: ['s1', 's1'], pool: [
+    { id: 's1', dollars: 25.03 }, { id: 's2', dollars: 12 }, { id: 's1', dollars: 2.07 },
+  ] } },
+  { id: 'live-debut', title: 'Live Debut', example: { setlistIds: ['s2', 's1'], recordingIds: ['s1', 's3'] } },
+  { id: 'catalog-loan', title: 'Catalog Loan', example: { monthlyStreams: 80000 } },
+  { id: 'stream-fraud', title: 'Stream Fraud', example: { plays: 100, uniqueListeners: 5, meanGapSeconds: 3 } },
+  { id: 'what-aired', title: 'What Aired', example: { licensedCueIds: ['a', 'b'], episodeCueIds: ['b', 'x'] } },
+  { id: 'tour-settlement', title: 'Tour Settlement', example: { gross: 30000, guarantee: 5000, versusPercent: 20 } },
+  { id: 'radius-clause', title: 'Radius Clause', example: { city: 'Oakland', date: '2026-05-01',
+    window: { cities: ['oakland', 'Berkeley'], start: '2026-05-01', end: '2026-05-31' },
+  } },
+  { id: 'societies', title: 'Societies', example: { firstWorkIds: ['w1', 'w2', 'w2'], secondWorkIds: ['w2', 'w3'] } },
+  { id: 'ar-pass', title: 'A&R Pass', example: { demoScore: 72, threshold: 80 } },
+  { id: 'secret-lineup', title: 'Secret Lineup', example: { holdDates: ['2026-07-10', '2026-07-11'],
+    busyDates: ['2026-07-11'] } },
+  { id: 'session-proof', title: 'Session Proof', example: { stemHashes: ['stem-a', 'stem-b'], masterPartHashes: ['stem-b', 'stem-a'] } },
+  { id: 'sealed-ghost', title: 'Sealed Ghost', example: { writerName: 'Ada Doe', dispute: false } },
+  { id: 'bootleg-merch', title: 'Bootleg Merch', example: { designHash: 'a55a', photoHash: 'a55b' } },
+  { id: 'permission-check', title: 'Permission Check', example: { creatorUseId: 'lic-41', licenseId: 'lic-41' } },
+] as const;
