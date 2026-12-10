@@ -421,10 +421,16 @@ h1[tabindex="-1"]:focus { outline: 0; }
   width: 100%;
   min-width: 0;
   min-height: 5.15rem;
-  padding: 0.85rem 1rem;
+  padding: 0.95rem 1.05rem;
   background: var(--panel);
   border-radius: 0;
   color: var(--ink);
+  text-decoration: none;
+}
+.check-link,
+.check-link:hover,
+.check-link:visited,
+.check-link * {
   text-decoration: none;
 }
 .check-link:first-child { border-start-start-radius: calc(var(--radius-panel) - 1px); }
@@ -438,9 +444,11 @@ h1[tabindex="-1"]:focus { outline: 0; }
 .check-link:only-child { border-radius: calc(var(--radius-panel) - 1px); }
 .check-link:hover { background: var(--hover); color: var(--ink); }
 .check-link:focus-visible { outline-offset: -3px; }
-.directory-copy { display: grid; gap: 0.18rem; min-width: 0; }
+.directory-copy { display: grid; gap: 0.35rem; min-width: 0; }
+.directory-question,
+.directory-description { display: block; }
 .directory-question { font-weight: 650; overflow-wrap: anywhere; }
-.directory-description { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.directory-description { color: var(--muted); font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; }
 .check-link > svg { color: var(--accent); }
 
 .desk-card {
@@ -451,11 +459,13 @@ h1[tabindex="-1"]:focus { outline: 0; }
   border-radius: var(--radius-panel);
   box-shadow: none;
 }
+.check-screen { max-width: 68rem; }
 .check-sheet {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(18rem, 0.9fr) minmax(0, 1.1fr);
   gap: 0;
   padding: 0;
+  width: 100%;
 }
 .check-form, .answer-panel {
   display: grid;
