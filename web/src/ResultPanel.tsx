@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Alert, Button, Spinner } from "@heroui/react";
 import type { FogReceipt, JobResult, Load } from "./api";
 import { verdict } from "./plain";
@@ -29,10 +29,35 @@ export function resultCopy(load: Load<JobResult>) {
   };
 }
 
-function FogExecution({ receipt }: { receipt: FogReceipt }) {
+function seconds(ms: number) {
+  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
+
+/** While Fog works, show the three real steps and an honest elapsed clock. */
+function FogLoading({ message }: { message?: string }) {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const started = performance.now();
+    const timer = window.setInterval(() => setElapsed(performance.now() - started), 100);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <div className="proof proof-live" aria-live="off">
+      <p className="answer-loading"><Spinner size="sm" aria-hidden="true" /> {message ?? "Checking…"}
+        <span className="proof-clock">{(elapsed / 1000).toFixed(1)} s</span></p>
+      <ol className="proof-steps">
+        <li><strong>Lock</strong><span>Your inputs are encrypted on this machine.</span></li>
+        <li><strong>Compute</strong><span>Niobium Fog does the math on the locked data.</span></li>
+        <li><strong>Unlock</strong><span>Only this machine can open the answer.</span></li>
+      </ol>
+    </div>
+  );
+}
+
+/** After a Fog run, prove the three things judges and customers ask about. */
+function FogProof({ receipt }: { receipt: FogReceipt }) {
   const [copyMessage, setCopyMessage] = useState("");
-  const { elapsedMs, jobIds } = receipt;
-  const duration = elapsedMs < 1000 ? `${elapsedMs} ms` : `${elapsedMs / 1000} s`;
+  const { elapsedMs, jobIds, keptSecret } = receipt;
   const jobLabel = jobIds.length === 1 ? "job ID" : "job IDs";
 
   async function copyJobIds() {
@@ -45,19 +70,33 @@ function FogExecution({ receipt }: { receipt: FogReceipt }) {
   }
 
   return (
-    <div className="fog-receipt quiet">
-      <div className="fog-receipt-heading">
-        <h3>Fog execution</h3>
-        <span>Duration {duration}</span>
-      </div>
+    <section className="proof" aria-labelledby="proof-title">
+      <h3 id="proof-title">How Signet answered</h3>
+      <ol className="proof-steps proof-done">
+        <li>
+          <strong>Stayed locked</strong>
+          {(keptSecret.length ? keptSecret : ["Your inputs"]).map(item => <span key={item}>{item}</span>)}
+          <em>Encrypted before it left this machine. Fog never saw it.</em>
+        </li>
+        <li>
+          <strong>Computed on Niobium Fog</strong>
+          <span>{jobIds.length} encrypted {jobIds.length === 1 ? "job" : "jobs"} · {seconds(elapsedMs)}</span>
+          <em>The math ran on locked data.</em>
+        </li>
+        <li>
+          <strong>Same answer as plain math</strong>
+          <span>Fog result = unencrypted reference</span>
+          <em>Signet only shows an answer when both agree.</em>
+        </li>
+      </ol>
       <div className="fog-receipt-ids">
         <ul aria-label={`Fog ${jobLabel}`} role="list">
           {jobIds.map((id, index) => <li key={`${index}:${id}`}><code dir="ltr">{id}</code></li>)}
         </ul>
         <Button type="button" size="sm" variant="secondary" onPress={copyJobIds}>Copy {jobLabel}</Button>
       </div>
-      <p role="status">{copyMessage}</p>
-    </div>
+      <p role="status" className="proof-copy-status">{copyMessage}</p>
+    </section>
   );
 }
 
@@ -67,9 +106,7 @@ export function ResultPanel({ load, answer, detail, chart, errorMessage, idleMes
       <h2 id="answer-label">Answer</h2>
       <div className="answer-copy" role="status" aria-atomic="true">
         {load.status === "idle" && <p className="quiet">{idleMessage ?? "Your answer will appear here."}</p>}
-        {load.status === "loading" && (
-          <p className="answer-loading"><Spinner size="sm" aria-hidden="true" /> {loadingMessage ?? "Checking…"}</p>
-        )}
+        {load.status === "loading" && <FogLoading message={loadingMessage} />}
         {load.status === "ready" && <p className="verdict">{answer}</p>}
       </div>
       {load.status === "error" && (
@@ -84,7 +121,7 @@ export function ResultPanel({ load, answer, detail, chart, errorMessage, idleMes
       {load.status === "ready" && detail && <div className="answer-detail">{detail}</div>}
       {load.status === "ready" && chart && <div className="answer-chart">{chart}</div>}
       {load.status === "ready" && load.execution && (
-        <FogExecution key={load.execution.jobIds.join("\n")} receipt={load.execution} />
+        <FogProof key={load.execution.jobIds.join("\n")} receipt={load.execution} />
       )}
     </section>
   );

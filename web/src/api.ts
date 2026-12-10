@@ -25,6 +25,8 @@ export type FogReceipt = {
   readonly backend: "fog";
   readonly jobIds: readonly string[];
   readonly elapsedMs: number;
+  /** What the server kept encrypted for this run, in plain words. */
+  readonly keptSecret: readonly string[];
 };
 
 export type Load<T> =
@@ -55,14 +57,16 @@ function isResult(value: unknown): value is JobResult {
     typeof value.match === "boolean" && "plaintext" in value && "sealed" in value && "keptSecret" in value;
 }
 
-function readFogReceipt(value: unknown): FogReceipt | undefined {
+function readFogReceipt(value: unknown, keptSecret: unknown): FogReceipt | undefined {
   if (!isRecord(value)) return;
   const { backend, elapsedMs, jobIds } = value;
   if (backend !== "fog" || typeof elapsedMs !== "number" || !Number.isFinite(elapsedMs) || elapsedMs < 0 ||
       !Array.isArray(jobIds) || !jobIds.length ||
       !jobIds.every((id: unknown): id is string =>
         typeof id === "string" && id.length > 0 && id.length <= 128 && !/[^a-z\d._:-]/i.test(id))) return;
-  return { backend, jobIds: [...jobIds], elapsedMs };
+  const kept = Array.isArray(keptSecret)
+    ? keptSecret.filter((item: unknown): item is string => typeof item === "string" && item.length > 0) : [];
+  return { backend, jobIds: [...jobIds], elapsedMs, keptSecret: kept };
 }
 
 async function request(path: string, signal: AbortSignal, payload?: Payload): Promise<unknown> {
@@ -105,7 +109,7 @@ export async function runJob(id: string, payload: Payload, signal: AbortSignal):
   const data = await request(`jobs/${encodeURIComponent(id)}`, signal, payload);
   if (!isResult(data) || data.id !== id) throw new Error("The server returned an unreadable job result.");
   if (!signal.aborted && data.match && "execution" in data) {
-    const receipt = readFogReceipt(data.execution);
+    const receipt = readFogReceipt(data.execution, data.keptSecret);
     if (receipt) fogReceipts.set(signal, receipt);
   }
   return data;

@@ -44,3 +44,88 @@
 .fog-receipt [role="status"]:empty {
   position: absolute;
 }
+
+/* Proof of how the answer was made: locked → computed on Fog → checked. */
+.proof {
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+  padding-block-start: 0.9rem;
+  border-block-start: 1px solid var(--rule);
+}
+.proof-live { padding-block-start: 0; border: 0; }
+.proof h3 {
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.proof-clock {
+  margin-inline-start: auto;
+  color: var(--ink);
+  font: 600 0.95rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.proof-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: proof;
+}
+.proof-steps li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.75rem 0.8rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+  counter-increment: proof;
+  overflow-wrap: anywhere;
+}
+.proof-steps li::before {
+  content: counter(proof);
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font: 650 0.75rem/1 var(--mono);
+}
+.proof-steps strong { color: var(--ink); font-size: 0.9rem; font-weight: 650; line-height: 1.25; }
+.proof-steps span { color: var(--ink); font-size: 0.85rem; line-height: 1.35; }
+.proof-steps em { color: var(--muted); font-size: 0.78rem; font-style: normal; line-height: 1.35; }
+.proof-done li:last-child { border-color: var(--accent); }
+.proof-done li:last-child::before { content: "✓"; background: var(--accent); color: var(--accent-ink); }
+.proof-live .proof-steps li { animation: proof-pulse 2.4s ease-in-out infinite; }
+.proof-live .proof-steps li:nth-child(2) { animation-delay: 0.8s; }
+.proof-live .proof-steps li:nth-child(3) { animation-delay: 1.6s; }
+@keyframes proof-pulse {
+  0%, 100% { border-color: var(--rule); }
+  35% { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .proof-live .proof-steps li { animation: none; }
+}
+.proof .fog-receipt-ids {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.proof .fog-receipt-ids ul { min-width: 0; margin: 0; padding: 0; list-style: none; }
+.proof .fog-receipt-ids code { font: 0.78rem/1.55 var(--mono); color: var(--muted); overflow-wrap: anywhere; user-select: text; }
+.proof .fog-receipt-ids button { min-height: 44px; }
+.proof-copy-status:empty { position: absolute; }
+@media (max-width: 40rem) {
+  .proof-steps { grid-template-columns: minmax(0, 1fr); }
+}
