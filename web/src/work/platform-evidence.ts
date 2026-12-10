@@ -28,3 +28,29 @@ export async function lookupEvidence(source: PlatformSource, signal: AbortSignal
   }
   return { ...source, title: data.title, author: data.author, retrievedAt: data.retrievedAt };
 }
+
+/** Ask the local Signet service for the first seconds of a YouTube or SoundCloud page's audio. */
+export async function fetchLinkAudio(source: PlatformSource, signal: AbortSignal): Promise<File> {
+  const timeout = AbortSignal.timeout(100_000);
+  let response: Response;
+  try {
+    response = await fetch(`${apiBase}/api/platform-audio`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: source.url }),
+      signal: AbortSignal.any([signal, timeout]),
+    });
+  } catch (error) {
+    if (signal.aborted) throw error;
+    throw new Error(timeout.aborted ? `Getting audio from ${source.platform} took too long. Upload the clip instead.`
+      : "Can’t reach the Signet service. Start it, then try again.");
+  }
+  const data: unknown = await response.json().catch(() => null);
+  const record = typeof data === "object" && data !== null ? data as Record<string, unknown> : {};
+  if (!response.ok || typeof record.audioBase64 !== "string") {
+    throw new Error(typeof record.error === "string" ? record.error : `Couldn’t get audio from ${source.platform}.`);
+  }
+  const bytes = Uint8Array.from(atob(record.audioBase64), char => char.charCodeAt(0));
+  const seconds = typeof record.seconds === "number" ? record.seconds : 40;
+  return new File([bytes], `${source.platform} clip (first ${seconds} s).mp3`, { type: "audio/mpeg" });
+}

@@ -6,6 +6,7 @@ import { InputError, object } from './input.ts';
 import { catalog, envelope, runFogJob, runJob } from './jobs.ts';
 import { fogEnabled, FogError } from './fog-transport.ts';
 import { lookupPlatformEvidence } from './platform-evidence.ts';
+import { fetchPlatformAudio } from './platform-audio.ts';
 import { createPreviewListener, openPreviews, previewSettings, servePreviewAdmin, type PreviewWorkspace } from './previews.ts';
 import { serveWorkspaceFile, setWorkspaceHeaders } from './web.ts';
 
@@ -79,7 +80,7 @@ async function route(request: IncomingMessage, response: ServerResponse, workspa
   else cors(request, response);
   const path = request.url?.split('?')[0] ?? '';
   const job = /^\/api\/jobs\/([^/]+)$/.exec(path);
-  const allowed = path === '/api/jobs' ? 'GET' : path === '/api/marks' || path === '/api/platform-evidence' || job ? 'POST' : undefined;
+  const allowed = path === '/api/jobs' ? 'GET' : path === '/api/marks' || path === '/api/platform-evidence' || path === '/api/platform-audio' || job ? 'POST' : undefined;
   try {
     const host = request.headers.host ?? '';
     if (!/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)) {
@@ -115,6 +116,12 @@ async function route(request: IncomingMessage, response: ServerResponse, workspa
     const input = await json(request);
     if (path === '/api/platform-evidence') {
       send(response, 200, await lookupPlatformEvidence(input));
+      return;
+    }
+    if (path === '/api/platform-audio') {
+      const client = new AbortController();
+      response.once('close', () => { if (!response.writableEnded) client.abort(); });
+      send(response, 200, await fetchPlatformAudio(input, shutdown ? AbortSignal.any([client.signal, shutdown]) : client.signal));
       return;
     }
     if (path === '/api/marks') {

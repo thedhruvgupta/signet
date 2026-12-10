@@ -6,7 +6,7 @@ import { CheckLayout } from "../ui/CheckLayout";
 import { useRequest } from "../useRequest";
 import { extractAudioFingerprint } from "./audio-fingerprint";
 import { ResultDownload } from "./CaseAnswer";
-import { lookupEvidence } from "./platform-evidence";
+import { fetchLinkAudio, lookupEvidence } from "./platform-evidence";
 
 const audioFiles = "audio/*,video/mp4,.mp4,.m4a,.wav,.mp3,.flac,.ogg";
 
@@ -80,6 +80,7 @@ export function RecordingScreen({ job }: { job: Job }) {
   const form = job.id === "samples" || job.id === "voice-clone" ? recordingForms[job.id] : recordingForms.takedown;
   const [reference, setReference] = useState<File>();
   const [clip, setClip] = useState<File>();
+  const [linkClip, setLinkClip] = useState<File>();
   const [sourceLink, setSourceLink] = useState("");
   const [sourceTitle, setSourceTitle] = useState("");
   const [sourceAuthor, setSourceAuthor] = useState("");
@@ -116,19 +117,28 @@ export function RecordingScreen({ job }: { job: Job }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!reference || !clip) return;
+    if (!reference || (!clip && !provider)) return;
+    setLinkClip(undefined);
 
-    const context = {
-      referenceFile: { name: reference.name, size: reference.size },
-      clipFile: { name: clip.name, size: clip.size },
-      source,
-    };
     void run(async signal => {
+      let clipFile = clip;
+      if (!clipFile && provider) {
+        setPhase(`Getting the first 40 seconds of audio from ${provider.platform}…`);
+        clipFile = await fetchLinkAudio(provider, signal);
+        signal.throwIfAborted();
+        setLinkClip(clipFile);
+      }
+      if (!clipFile) throw new Error("Choose a clip file or paste a YouTube or SoundCloud link.");
+      const context = {
+        referenceFile: { name: reference.name, size: reference.size },
+        clipFile: { name: clipFile.name, size: clipFile.size },
+        source,
+      };
       setPhase(`Reading ${form.reference.toLowerCase()} locally…`);
       const referenceFrames = await extractAudioFingerprint(reference, "reference");
       signal.throwIfAborted();
-      setPhase(`Reading ${form.clip.toLowerCase()} locally…`);
-      const clipFrames = await extractAudioFingerprint(clip, "clip");
+      setPhase(`Reading ${clip ? form.clip.toLowerCase() : `the ${provider?.platform ?? "link"} audio`} locally…`);
+      const clipFrames = await extractAudioFingerprint(clipFile, "clip");
       signal.throwIfAborted();
       setPhase("Checking where the audio patterns line up…");
       const response = await runJob(job.id, { referenceFrames, clipFrames, includeEvidence: true }, signal);
@@ -147,7 +157,7 @@ export function RecordingScreen({ job }: { job: Job }) {
     <CheckLayout question={form.question}
       description={form.use}
       dataNote="The files stay in your browser. The local Signet service receives numeric fingerprints and can use Fog to compare them."
-      action="Compare recordings" onSubmit={submit} isDisabled={!reference || !clip || metadata.load.status === "loading"}
+      action="Compare recordings" onSubmit={submit} isDisabled={!reference || (!clip && !provider) || metadata.load.status === "loading"}
       load={load} answer={result && (matched ? "Recording match found" : "No reliable match found")}
       idleMessage="Choose both files to see where the audio patterns line up."
       loadingMessage={phase}
@@ -181,14 +191,16 @@ export function RecordingScreen({ job }: { job: Job }) {
         <div className="field">
           <Label htmlFor="suspected-audio">{form.clip}</Label>
           <input type="file" id="suspected-audio" accept={audioFiles}
-            onChange={event => { setClip(event.target.files?.[0]); reset(); }} required />
+            onChange={event => { setClip(event.target.files?.[0]); setLinkClip(undefined); reset(); }} required={!provider} />
           {clip && <AudioPreview file={clip} label={form.clip} />}
+          {!clip && linkClip && <><p className="text-sm">Audio fetched from {provider?.platform ?? "the link"}:</p>
+            <AudioPreview file={linkClip} label={`${provider?.platform ?? "Link"} audio`} /></>}
         </div>
-        <details className="case-group">
-          <summary className="cursor-pointer py-2 font-medium">Source link (optional)</summary>
+        <details className="case-group" open>
+          <summary className="cursor-pointer py-2 font-medium">Or paste a YouTube or SoundCloud link</summary>
           <div className="field-block pt-2">
             <div className="field">
-              <Label htmlFor="recording-source">Public page URL</Label>
+              <Label htmlFor="recording-source">YouTube or SoundCloud link</Label>
               <input className="openui-input px-3" type="text" inputMode="url" autoComplete="off"
                 spellCheck={false} id="recording-source" maxLength={2048} placeholder="https://" value={sourceLink}
                 aria-describedby="recording-source-help" aria-invalid={!!sourceLink.trim() && !link}
@@ -202,7 +214,9 @@ export function RecordingScreen({ job }: { job: Job }) {
                 }} />
               <p className="text-sm" id="recording-source-help">{sourceLink.trim() && !link
                 ? "Enter a public link that starts with https://."
-                : "Save the page where you found the clip in your report. Choose the audio file separately above."}</p>
+                : provider && !clip
+                  ? `No clip file needed. Signet fetches the first 40 seconds from ${provider.platform} on this machine and compares it.`
+                  : "Paste a YouTube or SoundCloud link to use its audio as the clip. Any other link is saved in your report."}</p>
             </div>
             {source && <>
               <div className="flex flex-wrap gap-2">
