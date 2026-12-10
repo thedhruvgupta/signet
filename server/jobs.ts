@@ -123,16 +123,27 @@ const calculators: Record<JobId, Job> = {
   },
   samples: {
     evaluate(body) {
+      if ('referenceFrames' in body || 'clipFrames' in body) return evaluateRecording(body);
       const beat = vector(body.beat, 'beat', 256);
       const stem = nonzero(vector(body.stem, 'stem', 256), 'stem');
       const threshold = checkThreshold(body.minSimilarity, 9800);
+      if (boolean(body.includeEvidence ?? false, 'includeEvidence')) {
+        const windows = Array.from({ length: Math.max(0, beat.length - stem.length + 1) },
+          (_, index) => beat.slice(index, index + stem.length));
+        return math => ({
+          threshold: threshold / 100,
+          windows: windows.map((values, index) => ({ start: index + 1, score: math.similarity(values, stem),
+            passes: math.atLeastCosine(values, stem, threshold) })),
+        });
+      }
       return math => {
         const contains = beat.some((_, index) => index + stem.length <= beat.length
           && math.atLeastCosine(beat.slice(index, index + stem.length), stem, threshold));
         return contains ? 'contains' : 'absent';
       };
     },
-    keptSecret: ['Beat and stem features'],
+    keptSecret: body => 'referenceFrames' in body || 'clipFrames' in body
+      ? ['Beat and sample fingerprints'] : ['Beat and stem features'],
   },
   mastering: {
     evaluate(body) {
@@ -231,13 +242,19 @@ const calculators: Record<JobId, Job> = {
   },
   'voice-clone': {
     evaluate(body) {
+      if ('referenceFrames' in body || 'clipFrames' in body) return evaluateRecording(body);
       const voiceprint = nonzero(vector(body.voiceprint, 'voiceprint'), 'voiceprint');
       const upload = nonzero(vector(body.upload, 'upload'), 'upload');
       sameDimension(voiceprint, upload, 'voiceprint and upload');
       const threshold = checkThreshold(body.minSimilarity, 9500);
+      if (boolean(body.includeEvidence ?? false, 'includeEvidence')) {
+        return math => ({ score: math.similarity(voiceprint, upload), threshold: threshold / 100,
+          passes: math.atLeastCosine(voiceprint, upload, threshold) });
+      }
       return math => math.atLeastCosine(voiceprint, upload, threshold) ? 'clone' : 'human';
     },
-    keptSecret: ['Voiceprint and upload vector'],
+    keptSecret: body => 'referenceFrames' in body || 'clipFrames' in body
+      ? ['Reference vocal and clip fingerprints'] : ['Voiceprint and upload vector'],
   },
   'ai-training': {
     evaluate: sharedIds('masterIds', 'trainingSetIds'),

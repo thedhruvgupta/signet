@@ -1,5 +1,5 @@
 import type { Arithmetic } from './arithmetic.ts';
-import { InputError, list, scaled } from './input.ts';
+import { InputError, boolean, list, scaled } from './input.ts';
 
 const frameSeconds = 0.032;
 const maxCandidates = 3;
@@ -8,6 +8,7 @@ const maxAnchorOccurrences = 80;
 const minimumMatches = 16;
 const minimumDistinctMatches = 6;
 const minimumMatchSpan = 20;
+const minimumMatchFraction = 0.55;
 
 type Score = {
   status: 'match' | 'no-match';
@@ -63,12 +64,23 @@ function candidateOffsets(reference: number[], clip: number[]) {
 export function evaluateRecording(body: Record<string, unknown>) {
   const reference = readFrames(body.referenceFrames, 'Reference fingerprint', 9000);
   const clip = readFrames(body.clipFrames, 'Clip fingerprint', 1400);
+  const includeEvidence = boolean(body.includeEvidence ?? false, 'includeEvidence');
   if (clip.length > reference.length) {
     throw new InputError('The clip must be no longer than the reference recording.');
   }
 
   const informative = clip.flatMap((token, i) => token ? [{ token, i }] : []);
-  if (informative.length < minimumMatches) return () => emptyResult;
+  function report(score: Score, candidateCount: number) {
+    return includeEvidence ? { ...score, evidence: {
+      referenceFrameCount: reference.length,
+      clipFrameCount: clip.length,
+      usableClipFrames: informative.length,
+      candidateCount,
+      minimumMatchingFrames: minimumMatches,
+      minimumMatchPercent: Math.round(minimumMatchFraction * 100),
+    } } : score;
+  }
+  if (informative.length < minimumMatches) return () => report(emptyResult, 0);
   const positions = informative.length <= maxChecks ? informative : Array.from({ length: maxChecks }, (_, i) =>
     informative[Math.floor(i * (informative.length - 1) / (maxChecks - 1))]);
   const offsets = candidateOffsets(reference, clip);
@@ -80,7 +92,7 @@ export function evaluateRecording(body: Record<string, unknown>) {
     })),
   }));
 
-  return (math: Arithmetic): Score => {
+  return (math: Arithmetic) => {
     let best = emptyResult;
     for (const { offset, comparisons } of candidates) {
       let matchingFrames = 0;
@@ -97,7 +109,7 @@ export function evaluateRecording(body: Record<string, unknown>) {
         end = Math.max(end, i);
       }
       const match = matchingFrames >= minimumMatches && distinct.size >= minimumDistinctMatches
-        && end - start >= minimumMatchSpan && matchingFrames / comparisons.length >= 0.55;
+        && end - start >= minimumMatchSpan && matchingFrames / comparisons.length >= minimumMatchFraction;
       if (match && best.status !== 'match' || match === (best.status === 'match') && matchingFrames > best.matchingFrames) {
         best = {
           status: match ? 'match' : 'no-match',
@@ -107,6 +119,6 @@ export function evaluateRecording(body: Record<string, unknown>) {
         };
       }
     }
-    return best;
+    return report(best, candidates.length);
   };
 }

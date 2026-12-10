@@ -203,7 +203,7 @@ export function JobScreen({ job, sample }: { job: Job; sample: boolean }) {
         </nav>}
     {usingSample
       ? Custom ? <Custom job={job} /> : <GenericJobScreen job={job} />
-      : job.id === "takedown" ? <RecordingScreen job={job} />
+      : job.id === "takedown" || job.id === "samples" || job.id === "voice-clone" ? <RecordingScreen key={job.id} job={job} />
       : job.id === "bootleg-merch" ? <MerchScreen job={job} />
       : <CaseScreen job={job} />}
   </>;

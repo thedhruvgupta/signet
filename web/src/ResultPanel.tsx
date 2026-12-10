@@ -10,6 +10,8 @@ export type ResultPanelProps = {
   detail?: ReactNode;
   chart?: ReactNode;
   errorMessage?: string;
+  idleMessage?: string;
+  loadingMessage?: string;
 };
 
 export function resultCopy(load: Load<JobResult>) {
@@ -59,14 +61,14 @@ function FogExecution({ receipt }: { receipt: FogReceipt }) {
   );
 }
 
-export function ResultPanel({ load, answer, detail, chart, errorMessage }: ResultPanelProps) {
+export function ResultPanel({ load, answer, detail, chart, errorMessage, idleMessage, loadingMessage }: ResultPanelProps) {
   return (
     <section className="answer-panel" aria-labelledby="answer-label">
       <h2 id="answer-label">Answer</h2>
       <div className="answer-copy" role="status" aria-atomic="true">
-        {load.status === "idle" && <p className="quiet">Your answer will appear here.</p>}
+        {load.status === "idle" && <p className="quiet">{idleMessage ?? "Your answer will appear here."}</p>}
         {load.status === "loading" && (
-          <p className="answer-loading"><Spinner size="sm" aria-hidden="true" /> Checking…</p>
+          <p className="answer-loading"><Spinner size="sm" aria-hidden="true" /> {loadingMessage ?? "Checking…"}</p>
         )}
         {load.status === "ready" && <p className="verdict">{answer}</p>}
       </div>

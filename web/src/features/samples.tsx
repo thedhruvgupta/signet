@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { runJob, type Job, type Payload } from "../api";
-import { verdict } from "../plain";
 import { useRequest } from "../useRequest";
 import { CheckLayout } from "../ui/CheckLayout";
 import { CheckSwitch } from "../ui/CheckControls";
@@ -8,59 +7,61 @@ import { CheckSwitch } from "../ui/CheckControls";
 export const featureId = "samples";
 
 const alternateBassPart = [5, -5, 5];
+type Comparison = { threshold: number; windows: { start: number; score: number; passes: boolean }[] };
 
 export function FeatureScreen({ job }: { job: Job }) {
   const [alternateBass, setAlternateBass] = useState(false);
-  const { load, run, reset } = useRequest<"contains" | "absent">();
+  const { load, run, reset } = useRequest<Comparison>();
   const result = load.status === "ready" ? load.value : undefined;
-  const found = result === "contains";
-  const bassLabel = alternateBass ? "Alternate bass part" : "Original bass part";
-  const answer = result && verdict(job.id, result).headline.replace("Your stem", "Your bass part");
+  const beat = Array.isArray(job.example.beat) ? job.example.beat : [];
+  const bass = alternateBass ? alternateBassPart : Array.isArray(job.example.stem) ? job.example.stem : [];
+  const found = result?.windows.some(window => window.passes);
+  const bassLabel = alternateBass ? "Alternate bass pattern" : "Original bass pattern";
 
   function checkBeat() {
-    const payload: Payload = {
-      ...job.example,
-      stem: alternateBass ? alternateBassPart : job.example.stem,
-    };
-    void run(async (signal) => {
+    const payload: Payload = { ...job.example, stem: bass, includeEvidence: true };
+    void run(async signal => {
       const checked = await runJob(job.id, payload, signal);
-      if (!checked.match || (checked.sealed !== "contains" && checked.sealed !== "absent")) {
-        throw new Error("The checks could not confirm an answer.");
+      const comparison = checked.sealed as Partial<Comparison> | null;
+      if (!checked.match || typeof comparison?.threshold !== "number" || !Array.isArray(comparison.windows)) {
+        throw new Error("Signet could not confirm the result. Run the check again.");
       }
-      return checked.sealed;
+      return { threshold: comparison.threshold, windows: comparison.windows };
     });
   }
 
   return (
     <CheckLayout
       question="Is my sample in this beat?"
-      description="You think a producer sampled your bass part. Check the beat before it comes out."
+      description="This example compares short number patterns. Use the file check to compare your own recordings."
       action="Check beat"
       onSubmit={(event) => { event.preventDefault(); checkBeat(); }}
       load={load}
-      answer={answer}
-      chart={
-        <svg
-          viewBox="0 0 290 100"
-          width="100%"
-          style={{ maxWidth: "24rem" }}
-          role="img"
-          aria-label={`${bassLabel}. ${found ? "Found in the beat" : "No match in the beat"}.`}
-        >
-          <rect x="1" y="1" width="288" height="98" rx="8" fill="var(--inset)" stroke="var(--rule)" />
-          <rect x="13" y="14" width="264" height="28" rx="4" fill="var(--panel)" stroke="var(--input-rule)" />
-          <rect x="13" y="58" width="264" height="28" rx="4" fill="var(--panel)" stroke="var(--input-rule)" />
-          <g fill="var(--ink)" fontSize="12">
-            <text x="24" y="32">Beat</text>
-            <text x="24" y="76">{bassLabel}</text>
-          </g>
-          <line x1="196" y1="32" x2="196" y2="68" stroke={found ? "var(--accent)" : "var(--input-rule)"} strokeWidth="2" strokeDasharray={found ? undefined : "3 4"} />
-          <circle cx="196" cy="28" r="4" fill="var(--accent)" />
-          <circle cx="196" cy="72" r="4" fill={found ? "var(--accent)" : "var(--input-rule)"} />
-          <text x="209" y="76" fontSize="12" fill="var(--muted)">{found ? "Found" : "No match"}</text>
-        </svg>
-      }
+      idleMessage="Run the check to see how each section of the beat scores against the bass pattern."
+      loadingMessage="Comparing the bass pattern with each section of the beat…"
+      answer={result && (found ? "A section meets the match threshold" : "Every section falls below the match threshold")}
+      detail={result && <>
+        <p>Signet compares the bass pattern with {bass.length} beat values at a time, moving one value forward for each check. A score of {result.threshold}% or higher passes.</p>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[var(--rule)]">
+            <th className="py-2 pr-2" scope="col">Beat section</th>
+            <th className="py-2 pr-2" scope="col">Score</th>
+            <th className="py-2" scope="col">Result</th>
+          </tr></thead>
+          <tbody>{result.windows.map(window => <tr key={window.start}>
+            <td className="py-2 pr-2"><code>{beat.slice(window.start - 1, window.start - 1 + bass.length).join(", ")}</code></td>
+            <td className="py-2 pr-2">{window.score}%</td>
+            <td className="py-2">{window.passes ? "Match" : "Below threshold"}</td>
+          </tr>)}</tbody>
+        </table>
+        <p className="quiet">Scores are rounded for display.</p>
+      </>}
+      errorMessage={load.status === "error" ? load.message : undefined}
     >
+      <dl className="case-breakdown">
+        <div><dt>Beat pattern</dt><dd><code>{beat.join(", ")}</code></dd></div>
+        <div><dt>{bassLabel}</dt><dd><code>{bass.join(", ")}</code></dd></div>
+      </dl>
       <CheckSwitch
         label="Check a different bass part"
         isSelected={alternateBass}
@@ -69,6 +70,7 @@ export function FeatureScreen({ job }: { job: Job }) {
           reset();
         }}
       />
+      <a className="sample-link" href="#/jobs/samples">Compare your audio files</a>
     </CheckLayout>
   );
 }
