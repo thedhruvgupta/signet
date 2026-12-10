@@ -604,3 +604,27 @@ h1[tabindex="-1"]:focus { outline: 0; }
 }
 .docs-example strong { color: var(--ink); }
 .docs-example a { color: var(--accent); min-height: 36px; }
+
+/* Home: the product in one line, then the three-step promise. */
+.value-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.value-strip li {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--panel);
+}
+.value-strip strong { color: var(--ink); font-size: 0.85rem; font-weight: 650; }
+.value-strip span { color: var(--muted); font-size: 0.8rem; line-height: 1.35; }
+@media (max-width: 40rem) {
+  .value-strip { grid-template-columns: minmax(0, 1fr); }
+}

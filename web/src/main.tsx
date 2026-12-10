@@ -25,7 +25,13 @@ function IndexHeading({ featured }: { featured?: boolean }) {
     <header className="index-heading">
       <div className="page-heading">
         <h1 id="page-title" tabIndex={-1}>Rights desk</h1>
-        <p>Compare recordings, review royalty statements, and check rights records.</p>
+        <p>Get answers about your music without handing over the music. Signet encrypts your recordings,
+          rates, and catalogs on this machine. Niobium Fog does the math on the locked data. You get the answer.</p>
+        <ul className="value-strip" aria-label="How Signet works">
+          <li><strong>Locked</strong><span>Files and numbers are encrypted before they leave</span></li>
+          <li><strong>Computed on Fog</strong><span>The other side’s server never sees them</span></li>
+          <li><strong>Checked</strong><span>Every answer matches the plain math</span></li>
+        </ul>
       </div>
       {featured && (
         <a href="#/jobs/takedown" className="featured-check">
